@@ -16,6 +16,14 @@ import {
 
 const { h } = window;
 
+const getSceneElement = <T extends { id: string }>(element: T): T => {
+  const sceneElement = h.app.scene
+    .getElementsMapIncludingDeleted()
+    .get(element.id);
+  expect(sceneElement).toBeDefined();
+  return sceneElement as unknown as T;
+};
+
 const setupFrameWithChildren = () => {
   const frame = API.createElement({
     type: "frame",
@@ -249,13 +257,13 @@ describe("actionFrame", () => {
       API.setSelectedElements([frame]);
 
       API.executeAction(actionRemoveAllElementsFromFrame);
-      expect(API.getElement(rect).frameId).toBe(null);
+      expect(getSceneElement(rect).frameId).toBe(null);
 
       Keyboard.undo();
-      expect(API.getElement(rect).frameId).toBe(frame.id);
+      expect(getSceneElement(rect).frameId).toBe(frame.id);
 
       Keyboard.redo();
-      expect(API.getElement(rect).frameId).toBe(null);
+      expect(getSceneElement(rect).frameId).toBe(null);
     });
   });
 
@@ -266,7 +274,7 @@ describe("actionFrame", () => {
           frameRendering: {
             enabled: true,
             name: false,
-            outline: false,
+            outline: true,
             clip: false,
           },
         },
@@ -282,12 +290,17 @@ describe("actionFrame", () => {
       expect(h.state.frameRendering).toEqual({
         enabled: false,
         name: false,
-        outline: false,
+        outline: true,
         clip: false,
       });
 
       API.executeAction(actionupdateFrameRendering);
-      expect(h.state.frameRendering.enabled).toBe(initial);
+      expect(h.state.frameRendering).toEqual({
+        enabled: true,
+        name: false,
+        outline: true,
+        clip: false,
+      });
     });
 
     it("is available in view mode", () => {
@@ -348,8 +361,8 @@ describe("actionFrame", () => {
       expect(frame.y).toBe(100 - 16);
       expect(frame.width).toBe(200 + 32);
       expect(frame.height).toBe(200 + 32);
-      expect(API.getElement(a).frameId).toBe(frame.id);
-      expect(API.getElement(b).frameId).toBe(frame.id);
+      expect(getSceneElement(a).frameId).toBe(frame.id);
+      expect(getSceneElement(b).frameId).toBe(frame.id);
       expect(h.state.selectedElementIds).toEqual({ [frame.id]: true });
     });
 
@@ -362,6 +375,13 @@ describe("actionFrame", () => {
         y: 0,
         groupIds: ["inner", "outer"],
       });
+      const c = API.createElement({
+        type: "rectangle",
+        id: "c",
+        x: 0,
+        y: 100,
+        groupIds: ["inner", "outer"],
+      });
       const b = API.createElement({
         type: "rectangle",
         id: "b",
@@ -369,17 +389,20 @@ describe("actionFrame", () => {
         y: 0,
         groupIds: ["outer"],
       });
-      API.setElements([a, b]);
-      API.setSelectedElements([a], "outer");
+      API.setElements([a, c, b]);
+      API.setSelectedElements([a, c], "outer");
 
       API.executeAction(actionWrapSelectionInFrame);
 
       const frame = h.elements.find((el) => el.type === "frame")!;
-      expect(API.getElement(a).groupIds).toEqual(["inner"]);
-      expect(API.getElement(a).frameId).toBe(frame.id);
+      // the selected subgroup stays grouped inside the new frame
+      expect(getSceneElement(a).groupIds).toEqual(["inner"]);
+      expect(getSceneElement(c).groupIds).toEqual(["inner"]);
+      expect(getSceneElement(a).frameId).toBe(frame.id);
+      expect(getSceneElement(c).frameId).toBe(frame.id);
       // non-selected group member is untouched
-      expect(API.getElement(b).groupIds).toEqual(["outer"]);
-      expect(API.getElement(b).frameId).toBe(null);
+      expect(getSceneElement(b).groupIds).toEqual(["outer"]);
+      expect(getSceneElement(b).frameId).toBe(null);
     });
 
     it("adds the bound text of a selected container to the new frame", () => {
@@ -406,8 +429,8 @@ describe("actionFrame", () => {
       API.executeAction(actionWrapSelectionInFrame);
 
       const frame = h.elements.find((el) => el.type === "frame")!;
-      expect(API.getElement(container).frameId).toBe(frame.id);
-      expect(API.getElement(boundText).frameId).toBe(frame.id);
+      expect(getSceneElement(container).frameId).toBe(frame.id);
+      expect(getSceneElement(boundText).frameId).toBe(frame.id);
     });
 
     it("records a single undoable entry", () => {
@@ -425,8 +448,8 @@ describe("actionFrame", () => {
       expect(frame.isDeleted).toBe(false);
 
       Keyboard.undo();
-      expect(API.getElement(frame).isDeleted).toBe(true);
-      expect(API.getElement(a).frameId).toBe(null);
+      expect(getSceneElement(frame).isDeleted).toBe(true);
+      expect(getSceneElement(a).frameId).toBe(null);
     });
   });
 });

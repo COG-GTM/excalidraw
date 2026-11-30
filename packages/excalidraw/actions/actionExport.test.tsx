@@ -361,6 +361,26 @@ describe("actionExport", () => {
       expect((result as any).appState.fileHandle).toBeTruthy();
     });
 
+    it("finishes saving when the async generator returns without a done message", async () => {
+      const seen: string[] = [];
+      async function* onExport() {
+        yield { type: "progress" as const, message: "step 1", progress: 0.5 };
+        seen.push("finished");
+      }
+      await renderWithProps({ onExport });
+
+      const result = await actionSaveFileToDisk.perform(
+        h.app.scene.getElementsIncludingDeleted(),
+        h.state,
+        null,
+        h.app,
+      );
+
+      expect(seen).toEqual(["finished"]);
+      expect(saveAsJSONMock).toHaveBeenCalledTimes(1);
+      expect((result as any).appState.toast.message).toBe(t("toast.fileSaved"));
+    });
+
     it("still saves when onExport throws", async () => {
       const restore = silenceConsole();
       const onExport = vi.fn(() => {

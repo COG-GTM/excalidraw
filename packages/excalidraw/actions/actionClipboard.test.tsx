@@ -46,6 +46,14 @@ vi.mock("../data/index", async (importOriginal) => {
 
 const { h } = window;
 
+const getSceneElement = <T extends { id: string }>(element: T): T => {
+  const sceneElement = h.app.scene
+    .getElementsMapIncludingDeleted()
+    .get(element.id);
+  expect(sceneElement).toBeDefined();
+  return sceneElement as unknown as T;
+};
+
 const copyToClipboardMock = vi.mocked(copyToClipboard);
 const copyTextMock = vi.mocked(copyTextToSystemClipboard);
 const readSystemClipboardMock = vi.mocked(readSystemClipboard);
@@ -259,8 +267,8 @@ describe("actionClipboard", () => {
       expect(copyToClipboardMock.mock.calls[0][0].map((el) => el.id)).toEqual([
         "a",
       ]);
-      expect(API.getElement(a).isDeleted).toBe(true);
-      expect(API.getElement(b).isDeleted).toBe(false);
+      expect(getSceneElement(a).isDeleted).toBe(true);
+      expect(getSceneElement(b).isDeleted).toBe(false);
     });
   });
 

@@ -31,6 +31,14 @@ import {
 
 const { h } = window;
 
+const getSceneElement = <T extends { id: string }>(element: T): T => {
+  const sceneElement = h.app.scene
+    .getElementsMapIncludingDeleted()
+    .get(element.id);
+  expect(sceneElement).toBeDefined();
+  return sceneElement as unknown as T;
+};
+
 const copyStylesFrom = (element: NonDeletedExcalidrawElement) => {
   API.setSelectedElements([element]);
   API.executeAction(actionCopyStyles);
@@ -127,8 +135,8 @@ describe("actionStyles (copy/paste styles)", () => {
     copyStylesFrom(source.container);
     pasteStylesTo(target.container);
 
-    const container = API.getElement(target.container);
-    const text = API.getElement(target.text) as ExcalidrawTextElement;
+    const container = getSceneElement(target.container);
+    const text = getSceneElement(target.text) as ExcalidrawTextElement;
     expect(container.strokeColor).toBe("#e03131");
     expect(container.backgroundColor).toBe("#a5d8ff");
     expect(text.strokeColor).toBe("#e03131");
@@ -148,8 +156,8 @@ describe("actionStyles (copy/paste styles)", () => {
     copyStylesFrom(source);
     pasteStylesTo(target.container);
 
-    expect(API.getElement(target.container).strokeColor).toBe("#e03131");
-    const text = API.getElement(target.text) as ExcalidrawTextElement;
+    expect(getSceneElement(target.container).strokeColor).toBe("#e03131");
+    const text = getSceneElement(target.text) as ExcalidrawTextElement;
     expect(text.strokeColor).toBe(target.text.strokeColor);
     expect(text.fontSize).toBe(target.text.fontSize);
     expect(text.version).toBe(target.text.version);
@@ -170,7 +178,7 @@ describe("actionStyles (copy/paste styles)", () => {
     copyStylesFrom(source);
     pasteStylesTo(target);
 
-    const text = API.getElement(target) as ExcalidrawTextElement;
+    const text = getSceneElement(target) as ExcalidrawTextElement;
     expect(text.fontSize).toBe(48);
     expect(text.fontFamily).toBe(FONT_FAMILY.Nunito);
     expect(text.textAlign).toBe("center");
@@ -196,7 +204,7 @@ describe("actionStyles (copy/paste styles)", () => {
     copyStylesFrom(source);
     pasteStylesTo(target);
 
-    const text = API.getElement(target) as ExcalidrawTextElement;
+    const text = getSceneElement(target) as ExcalidrawTextElement;
     expect(text.strokeColor).toBe("#1971c2");
     expect(text.fontSize).toBe(DEFAULT_FONT_SIZE);
     expect(text.fontFamily).toBe(DEFAULT_FONT_FAMILY);
@@ -223,11 +231,11 @@ describe("actionStyles (copy/paste styles)", () => {
     copyStylesFrom(sourceArrow);
     pasteStylesTo(targetArrow, targetRect);
 
-    const arrow = API.getElement(targetArrow) as ExcalidrawArrowElement;
+    const arrow = getSceneElement(targetArrow) as ExcalidrawArrowElement;
     expect(arrow.startArrowhead).toBe("circle");
     expect(arrow.endArrowhead).toBe("triangle");
     expect(arrow.strokeColor).toBe("#f08c00");
-    const rect = API.getElement(targetRect);
+    const rect = getSceneElement(targetRect);
     expect(rect.strokeColor).toBe("#f08c00");
     expect("startArrowhead" in rect).toBe(false);
   });
@@ -252,11 +260,11 @@ describe("actionStyles (copy/paste styles)", () => {
     copyStylesFrom(roundRect);
     pasteStylesTo(sharpRect, diamond);
 
-    expect(API.getElement(sharpRect).roundness).toEqual({
+    expect(getSceneElement(sharpRect).roundness).toEqual({
       type: ROUNDNESS.ADAPTIVE_RADIUS,
     });
     // diamonds can't use adaptive radius -> fall back to their default
-    expect(API.getElement(diamond).roundness).toEqual({
+    expect(getSceneElement(diamond).roundness).toEqual({
       type: ROUNDNESS.PROPORTIONAL_RADIUS,
     });
 
@@ -268,8 +276,8 @@ describe("actionStyles (copy/paste styles)", () => {
     });
     API.setElements([...h.elements, sharpSource]);
     copyStylesFrom(sharpSource);
-    pasteStylesTo(API.getElement(diamond));
-    expect(API.getElement(diamond).roundness).toBe(null);
+    pasteStylesTo(getSceneElement(diamond));
+    expect(getSceneElement(diamond).roundness).toBe(null);
   });
 
   it("keeps frames transparent and sharp", () => {
@@ -290,7 +298,7 @@ describe("actionStyles (copy/paste styles)", () => {
     copyStylesFrom(source);
     pasteStylesTo(frame);
 
-    const pastedFrame = API.getElement(frame);
+    const pastedFrame = getSceneElement(frame);
     expect(pastedFrame.strokeColor).toBe("#e03131");
     expect(pastedFrame.backgroundColor).toBe("transparent");
     expect(pastedFrame.roundness).toBe(null);
@@ -312,7 +320,7 @@ describe("actionStyles (copy/paste styles)", () => {
     pasteStylesTo(target);
 
     expect(API.getUndoStack().length).toBe(undoStackSize + 1);
-    expect(API.getElement(target).strokeColor).toBe("#e03131");
+    expect(getSceneElement(target).strokeColor).toBe("#e03131");
   });
 });
 

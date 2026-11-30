@@ -332,6 +332,7 @@ describe("actionClipboard", () => {
       );
 
       expect(exportCanvasMock.mock.calls[0][1]).toHaveLength(2);
+      expect(exportCanvasMock.mock.calls[0][2].exportWithDarkMode).toBe(true);
       expect((result as any).appState.toast.message).toBe(
         t(toastKey, {
           exportSelection: t("toast.canvas"),

@@ -71,6 +71,9 @@ describe("actionElementLink", () => {
 
       expect(copyMock).toHaveBeenCalledTimes(1);
       const link = new URL(copyMock.mock.calls[0][0] as string);
+      expect(link.origin + link.pathname).toBe(
+        window.location.origin + window.location.pathname,
+      );
       expect(link.searchParams.get(ELEMENT_LINK_KEY)).toBe("rect-id");
       expect(result).toEqual({
         appState: {
@@ -94,6 +97,9 @@ describe("actionElementLink", () => {
       );
 
       const link = new URL(copyMock.mock.calls[0][0] as string);
+      expect(link.origin + link.pathname).toBe(
+        window.location.origin + window.location.pathname,
+      );
       expect(link.searchParams.get(ELEMENT_LINK_KEY)).toBe("g1");
     });
 

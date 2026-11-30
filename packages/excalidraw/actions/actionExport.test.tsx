@@ -348,6 +348,7 @@ describe("actionExport", () => {
         seen.push("after-done");
       }
       await renderWithProps({ onExport: onExport as any });
+      const setAppStateSpy = vi.spyOn(h.app, "setAppState");
 
       const result = await actionSaveFileToDisk.perform(
         h.app.scene.getElementsIncludingDeleted(),
@@ -357,6 +358,11 @@ describe("actionExport", () => {
       );
 
       expect(seen).toEqual(["after-progress"]);
+      const progressToast = setAppStateSpy.mock.calls
+        .map(([state]: any[]) => state?.toast?.message)
+        .find((message) => typeof message === "object" && message !== null);
+      expect(progressToast.props.children[0]).toBe("step 1");
+      expect(progressToast.props.children[1].props.progress).toBe(0.5);
       expect(saveAsJSONMock).toHaveBeenCalledTimes(1);
       expect((result as any).appState.fileHandle).toBeTruthy();
     });
@@ -560,6 +566,8 @@ describe("actionExport", () => {
     });
 
     it("keeps the current scene and shows an error on failure", async () => {
+      const existing = API.createElement({ type: "rectangle", id: "existing" });
+      API.setElements([existing]);
       loadFromJSONMock.mockRejectedValueOnce(new Error("invalid file"));
       const appState = h.state;
 
@@ -570,6 +578,9 @@ describe("actionExport", () => {
         h.app,
       );
 
+      expect((result as any).elements.map((el: any) => el.id)).toEqual([
+        "existing",
+      ]);
       expect(result).toEqual({
         elements: h.elements,
         appState: { ...appState, errorMessage: "invalid file" },

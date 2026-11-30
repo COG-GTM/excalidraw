@@ -4,7 +4,7 @@ import { vi } from "vitest";
 import { KEYS, THEME } from "@excalidraw/common";
 import { CaptureUpdateAction } from "@excalidraw/element";
 
-import { loadFromJSON, saveAsJSON } from "../data";
+import { exportCanvas, loadFromJSON, saveAsJSON } from "../data";
 import { resaveAsImageWithScene } from "../data/resave";
 import { t } from "../i18n";
 import { Excalidraw } from "../index";
@@ -32,6 +32,7 @@ vi.mock("../data", async (importOriginal) => {
     ...module,
     saveAsJSON: vi.fn(),
     loadFromJSON: vi.fn(),
+    exportCanvas: vi.fn(),
   };
 });
 
@@ -44,6 +45,7 @@ const { h } = window;
 const saveAsJSONMock = vi.mocked(saveAsJSON);
 const loadFromJSONMock = vi.mocked(loadFromJSON);
 const resaveMock = vi.mocked(resaveAsImageWithScene);
+const exportCanvasMock = vi.mocked(exportCanvas);
 
 const fileHandle = (name: string) => ({ name } as FileSystemFileHandle);
 
@@ -226,6 +228,37 @@ describe("actionExport", () => {
         expect.any(Promise),
         pngHandle,
         h.app.getName(),
+      );
+      expect((result as any).appState.fileHandle).toBe(pngHandle);
+    });
+
+    it("re-saves image file handles with the editable scene embedded even when embedding is off", async () => {
+      const { resaveAsImageWithScene: realResave } = await vi.importActual<
+        typeof import("../data/resave")
+      >("../data/resave");
+      await renderWithProps();
+      const rect = API.createElement({ type: "rectangle", id: "rect" });
+      API.setElements([rect]);
+      const pngHandle = fileHandle("drawing.png");
+      resaveMock.mockImplementationOnce(realResave);
+
+      const result = await actionSaveToActiveFile.perform(
+        h.app.scene.getElementsIncludingDeleted(),
+        { ...h.state, fileHandle: pngHandle, exportEmbedScene: false },
+        null,
+        h.app,
+      );
+
+      expect(exportCanvasMock).toHaveBeenCalledTimes(1);
+      const [type, elements, appState, , opts] = exportCanvasMock.mock.calls[0];
+      expect(type).toBe("png");
+      expect(elements.map((el) => el.id)).toEqual(["rect"]);
+      expect(appState.exportEmbedScene).toBe(true);
+      expect(opts).toEqual(
+        expect.objectContaining({
+          fileHandle: pngHandle,
+          name: h.app.getName(),
+        }),
       );
       expect((result as any).appState.fileHandle).toBe(pngHandle);
     });

@@ -261,6 +261,17 @@ describe("actionFrame", () => {
 
   describe("updateFrameRendering", () => {
     it("toggles frame rendering and reports it via checked", () => {
+      API.updateScene({
+        appState: {
+          frameRendering: {
+            enabled: true,
+            name: false,
+            outline: false,
+            clip: false,
+          },
+        },
+        captureUpdate: CaptureUpdateAction.NEVER,
+      });
       const initial = h.state.frameRendering.enabled;
       expect(actionupdateFrameRendering.checked!(h.state)).toBe(initial);
 
@@ -268,9 +279,12 @@ describe("actionFrame", () => {
       expect(h.state.frameRendering.enabled).toBe(!initial);
       expect(actionupdateFrameRendering.checked!(h.state)).toBe(!initial);
       // other frameRendering flags are preserved
-      expect(h.state.frameRendering.name).toBe(true);
-      expect(h.state.frameRendering.outline).toBe(true);
-      expect(h.state.frameRendering.clip).toBe(true);
+      expect(h.state.frameRendering).toEqual({
+        enabled: false,
+        name: false,
+        outline: false,
+        clip: false,
+      });
 
       API.executeAction(actionupdateFrameRendering);
       expect(h.state.frameRendering.enabled).toBe(initial);
@@ -340,31 +354,60 @@ describe("actionFrame", () => {
     });
 
     it("removes partially selected group members from the editing group", () => {
+      // groupIds are ordered innermost -> outermost
       const a = API.createElement({
         type: "rectangle",
         id: "a",
         x: 0,
         y: 0,
-        groupIds: ["outer", "inner"],
+        groupIds: ["inner", "outer"],
       });
       const b = API.createElement({
         type: "rectangle",
         id: "b",
         x: 200,
         y: 0,
-        groupIds: ["outer", "inner"],
+        groupIds: ["outer"],
       });
       API.setElements([a, b]);
-      API.setSelectedElements([a], "inner");
+      API.setSelectedElements([a], "outer");
 
       API.executeAction(actionWrapSelectionInFrame);
 
       const frame = h.elements.find((el) => el.type === "frame")!;
-      expect(API.getElement(a).groupIds).toEqual(["outer"]);
+      expect(API.getElement(a).groupIds).toEqual(["inner"]);
       expect(API.getElement(a).frameId).toBe(frame.id);
       // non-selected group member is untouched
-      expect(API.getElement(b).groupIds).toEqual(["outer", "inner"]);
+      expect(API.getElement(b).groupIds).toEqual(["outer"]);
       expect(API.getElement(b).frameId).toBe(null);
+    });
+
+    it("adds the bound text of a selected container to the new frame", () => {
+      const container = API.createElement({
+        type: "rectangle",
+        id: "container",
+        x: 100,
+        y: 100,
+        width: 100,
+        height: 50,
+        boundElements: [{ type: "text", id: "boundText" }],
+      });
+      const boundText = API.createElement({
+        type: "text",
+        id: "boundText",
+        text: "hello",
+        x: 110,
+        y: 110,
+        containerId: container.id,
+      });
+      API.setElements([container, boundText]);
+      API.setSelectedElements([container]);
+
+      API.executeAction(actionWrapSelectionInFrame);
+
+      const frame = h.elements.find((el) => el.type === "frame")!;
+      expect(API.getElement(container).frameId).toBe(frame.id);
+      expect(API.getElement(boundText).frameId).toBe(frame.id);
     });
 
     it("records a single undoable entry", () => {

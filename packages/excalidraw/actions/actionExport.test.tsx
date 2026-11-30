@@ -309,12 +309,17 @@ describe("actionExport", () => {
       const rect = API.createElement({ type: "rectangle" });
       API.setElements([rect]);
 
-      const pending = actionSaveFileToDisk.perform(
-        h.app.scene.getElementsIncludingDeleted(),
-        h.state,
-        null,
-        h.app,
-      );
+      let settled = false;
+      const pending = Promise.resolve(
+        actionSaveFileToDisk.perform(
+          h.app.scene.getElementsIncludingDeleted(),
+          h.state,
+          null,
+          h.app,
+        ),
+      ).finally(() => {
+        settled = true;
+      });
 
       await vi.waitFor(() => expect(onExport).toHaveBeenCalledTimes(1));
       const [type, data, options] = (onExport.mock.calls[0] as any[]) ?? [];
@@ -325,6 +330,9 @@ describe("actionExport", () => {
         expect(h.state.toast?.message).toBe(t("progressDialog.defaultMessage")),
       );
       expect(saveAsJSONMock).toHaveBeenCalledTimes(1);
+      // the save is still waiting on the host's onExport promise
+      await new Promise((r) => setTimeout(r, 0));
+      expect(settled).toBe(false);
 
       resolveExport();
       const result = await pending;
@@ -378,15 +386,17 @@ describe("actionExport", () => {
     it("aborts the onExport signal when saving fails", async () => {
       const restore = silenceConsole();
       let signal: AbortSignal | undefined;
-      const onExport = vi.fn((_type, _data, opts: { signal: AbortSignal }) => {
-        signal = opts.signal;
-        return Promise.reject(namedError("AbortError"));
-      });
+      const onExport = vi.fn(
+        (_type, _data, opts: { signal: AbortSignal }) =>
+          new Promise<void>((_resolve, reject) => {
+            signal = opts.signal;
+            opts.signal.addEventListener("abort", () =>
+              reject(namedError("AbortError")),
+            );
+          }),
+      );
       await renderWithProps({ onExport: onExport as any });
-      saveAsJSONMock.mockImplementationOnce(async ({ data }) => {
-        await data;
-        throw namedError("AbortError");
-      });
+      saveAsJSONMock.mockRejectedValueOnce(namedError("AbortError"));
 
       const result = await actionSaveFileToDisk.perform(
         h.app.scene.getElementsIncludingDeleted(),
@@ -396,6 +406,11 @@ describe("actionExport", () => {
       );
 
       expect(signal?.aborted).toBe(true);
+      await vi.waitFor(() =>
+        expect(console.warn).toHaveBeenCalledWith(
+          "onExport() aborted by host app (signal aborted: true)",
+        ),
+      );
       expect(result).toEqual({
         captureUpdate: CaptureUpdateAction.NEVER,
         appState: { toast: null },

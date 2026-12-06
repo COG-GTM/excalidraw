@@ -96,6 +96,7 @@ describe("actionToggleZenMode", () => {
     it("returns an EVENTUALLY update and leaves elements untouched", () => {
       const rect = API.createElement({ type: "rectangle" });
       API.setElements([rect]);
+      const before = { ...rect };
 
       const result = actionToggleZenMode.perform(
         h.app.scene.getElementsIncludingDeleted(),
@@ -108,7 +109,7 @@ describe("actionToggleZenMode", () => {
         expect(result.appState?.zenModeEnabled).toBe(true);
         expect("elements" in result).toBe(false);
       }
-      expect(h.elements).toEqual([rect]);
+      expect(h.elements).toEqual([before]);
     });
 
     it("does not add an undo entry", () => {

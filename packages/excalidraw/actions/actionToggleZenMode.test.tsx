@@ -179,7 +179,7 @@ describe("actionToggleZenMode", () => {
     });
   });
 
-  it("tracks the event only when entering zen mode", async () => {
+  it("trackEvent predicate is true only when entering zen mode", async () => {
     await render(<Excalidraw />);
     const { trackEvent } = actionToggleZenMode;
     if (!trackEvent) {

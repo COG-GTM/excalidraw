@@ -21,7 +21,8 @@ const compare = (a: string, b: string) => {
       return pa[i] - pb[i];
     }
   }
-  return 0;
+  // a prerelease sorts before its release
+  return Number(!a.includes("-")) - Number(!b.includes("-"));
 };
 
 const isPatched = (version: string) => {
@@ -30,7 +31,10 @@ const isPatched = (version: string) => {
   if (fixed) {
     return compare(version, fixed) >= 0;
   }
-  return major > 6 || (major === 6 && minor >= 3);
+  return (
+    (major > 6 || (major === 6 && minor >= 3)) &&
+    compare(version, `${major}.${minor}.0`) >= 0
+  );
 };
 
 const lockedViteVersions = () => {
@@ -60,9 +64,17 @@ describe("vite version guard (CVE-2025-31125)", () => {
 
   it("flags known vulnerable versions", () => {
     expect(
-      ["4.5.10", "5.0.12", "5.4.15", "6.0.12", "6.1.2", "6.2.0", "6.2.3"].some(
-        isPatched,
-      ),
+      [
+        "4.5.10",
+        "5.0.12",
+        "5.4.15",
+        "5.4.16-beta.0",
+        "6.0.12",
+        "6.1.2",
+        "6.2.0",
+        "6.2.3",
+        "6.3.0-beta.0",
+      ].some(isPatched),
     ).toBe(false);
     expect(["4.5.11", "5.4.16", "6.2.4", "6.3.0"].every(isPatched)).toBe(true);
   });

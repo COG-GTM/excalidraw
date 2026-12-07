@@ -40,12 +40,15 @@ describe("before anything is copied", () => {
 });
 
 describe("actionCopyStyles", () => {
-  it("does nothing but show a toast when nothing is selected", () => {
+  it("keeps previously copied styles when nothing is selected", () => {
     API.updateScene({
-      elements: [API.createElement({ id: "rect" })],
+      elements: [API.createElement({ id: "rect", strokeColor: "#e03131" })],
       captureUpdate: CaptureUpdateAction.NEVER,
     });
+    API.setSelectedElements([h.app.scene.getElement("rect")!]);
+    API.executeAction(actionCopyStyles);
     const before = styles.copiedStyles;
+    expect(JSON.parse(before)[0].strokeColor).toBe("#e03131");
 
     API.setSelectedElements([]);
     API.executeAction(actionCopyStyles);

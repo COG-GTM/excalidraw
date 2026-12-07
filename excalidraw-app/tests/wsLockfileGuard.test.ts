@@ -32,17 +32,10 @@ const readLockfiles = (lockfile: string) => {
   return contents;
 };
 
-const getLockedWsVersions = (lockfile: string) => {
-  const versions = new Set<string>();
-  for (const content of readLockfiles(lockfile)) {
-    const entryRegex = /^"?ws@[^\n]*:\n {2}version "([^"]+)"/gm;
-    let match;
-    while ((match = entryRegex.exec(content))) {
-      versions.add(match[1]);
-    }
-  }
-  return [...versions];
-};
+const getLockedWsVersions = (content: string) =>
+  [...content.matchAll(/^"?ws@[^\n]*:\n {2}version "([^"]+)"/gm)].map(
+    (match) => match[1],
+  );
 
 const isPatched = (version: string) => {
   const [major, minor, patch] = version.split(".").map(Number);
@@ -55,9 +48,11 @@ const isPatched = (version: string) => {
 
 describe("ws lockfile guard (CVE-2026-140009)", () => {
   it.each(LOCKFILES)("%s locks only patched ws versions", (lockfile) => {
-    const versions = getLockedWsVersions(lockfile);
-    expect(versions.length).toBeGreaterThan(0);
-    expect(versions.filter((version) => !isPatched(version))).toEqual([]);
+    for (const content of readLockfiles(lockfile)) {
+      const versions = getLockedWsVersions(content);
+      expect(versions.length).toBeGreaterThan(0);
+      expect(versions.filter((version) => !isPatched(version))).toEqual([]);
+    }
   });
 
   it("flags vulnerable ws versions", () => {

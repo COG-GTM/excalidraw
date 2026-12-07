@@ -1,3 +1,4 @@
+import { execFileSync } from "child_process";
 import fs from "fs";
 import path from "path";
 
@@ -11,18 +12,36 @@ const WS_FIXED_VERSIONS: Record<number, [number, number, number]> = {
 
 const LOCKFILES = ["yarn.lock", "dev-docs/yarn.lock"];
 
-const getLockedWsVersions = (lockfile: string) => {
-  const content = fs.readFileSync(
-    path.resolve(__dirname, "../..", lockfile),
-    "utf8",
-  );
-  const versions: string[] = [];
-  const entryRegex = /^"?ws@[^\n]*:\n {2}version "([^"]+)"/gm;
-  let match;
-  while ((match = entryRegex.exec(content))) {
-    versions.push(match[1]);
+// CI runs `yarn install` before the tests, which can rewrite stale entries
+// in the working tree, so the committed lockfile is checked as well
+const readLockfiles = (lockfile: string) => {
+  const contents = [
+    fs.readFileSync(path.resolve(__dirname, "../..", lockfile), "utf8"),
+  ];
+  try {
+    contents.push(
+      execFileSync("git", ["show", `HEAD:${lockfile}`], {
+        cwd: path.resolve(__dirname, "../.."),
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      }),
+    );
+  } catch {
+    // not a git checkout
   }
-  return versions;
+  return contents;
+};
+
+const getLockedWsVersions = (lockfile: string) => {
+  const versions = new Set<string>();
+  for (const content of readLockfiles(lockfile)) {
+    const entryRegex = /^"?ws@[^\n]*:\n {2}version "([^"]+)"/gm;
+    let match;
+    while ((match = entryRegex.exec(content))) {
+      versions.add(match[1]);
+    }
+  }
+  return [...versions];
 };
 
 const isPatched = (version: string) => {

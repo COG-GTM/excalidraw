@@ -223,7 +223,7 @@ describe("actionCut", () => {
     expect(h.app.scene.getElement("text")!.isDeleted).toBe(false);
   });
 
-  it("is bound to Ctrl+X", () => {
+  it("is bound to Ctrl+X", async () => {
     const { text } = createScene();
     API.setSelectedElements([text]);
 
@@ -231,7 +231,9 @@ describe("actionCut", () => {
       Keyboard.keyPress("x");
     });
 
-    expect(h.app.scene.getElement("text")!.isDeleted).toBe(true);
+    await waitFor(() =>
+      expect(h.app.scene.getElement("text")!.isDeleted).toBe(true),
+    );
     expect(
       actionCut.keyTest!(
         { ctrlKey: false, key: "x" } as KeyboardEvent,
@@ -284,9 +286,10 @@ describe("actionCopyAsSvg / actionCopyAsPng", () => {
       h.app,
     );
 
-    const [type, exported] = exportCanvasMock.mock.calls[0];
+    const [type, exported, exportedAppState] = exportCanvasMock.mock.calls[0];
     expect(type).toBe("clipboard");
     expect(exported).toHaveLength(5);
+    expect(exportedAppState.exportWithDarkMode).toBe(true);
     expect((result as any).appState.toast.message).toBe(
       "Copied canvas to clipboard as PNG\n(Dark mode)",
     );

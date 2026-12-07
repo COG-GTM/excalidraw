@@ -49,6 +49,7 @@ describe("actionCopyStyles", () => {
     API.executeAction(actionCopyStyles);
     const before = styles.copiedStyles;
     expect(JSON.parse(before)[0].strokeColor).toBe("#e03131");
+    API.setAppState({ toast: null });
 
     API.setSelectedElements([]);
     API.executeAction(actionCopyStyles);

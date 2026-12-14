@@ -399,7 +399,7 @@ describe("actionExport", () => {
       expect(saveAsJSONMock).toHaveBeenCalledTimes(1);
     });
 
-    it("shows the default progress toast and waits for a returned promise before saving", async () => {
+    it("shows the default progress toast and holds the saved data until a returned promise resolves", async () => {
       let resolveExport!: () => void;
       const setAppStateSpy = await renderWithOnExport(
         () =>
@@ -416,8 +416,15 @@ describe("actionExport", () => {
           h.app,
         );
         await new Promise((resolve) => setTimeout(resolve, 0));
-        expect(saveAsJSONMock).not.toHaveBeenCalled();
+        const data = saveAsJSONMock.mock.calls[0][0].data;
+        const pending = Symbol("pending");
+        expect(await Promise.race([data, Promise.resolve(pending)])).toBe(
+          pending,
+        );
         resolveExport();
+        await expect(data).resolves.toMatchObject({
+          elements: expect.any(Array),
+        });
         await save;
       });
 

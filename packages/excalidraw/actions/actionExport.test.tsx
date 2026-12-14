@@ -306,12 +306,14 @@ describe("actionExport", () => {
         h.app,
       );
 
-      expect(second).toBe(false);
-      expect(third).toBe(false);
-      expect(saveAsJSONMock).toHaveBeenCalledTimes(1);
-
-      finishSave();
-      await first;
+      try {
+        expect(second).toBe(false);
+        expect(third).toBe(false);
+        expect(saveAsJSONMock).toHaveBeenCalledTimes(1);
+      } finally {
+        finishSave();
+        await first;
+      }
 
       await actionSaveToActiveFile.perform(
         h.app.scene.getElementsIncludingDeleted(),

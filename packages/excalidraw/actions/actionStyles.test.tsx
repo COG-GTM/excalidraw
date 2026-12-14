@@ -93,10 +93,14 @@ describe("actionStyles", () => {
   });
 
   it("copyStyles with no selection shows a toast but keeps previous styles", () => {
-    API.setElements([API.createElement({ type: "rectangle" })]);
-    API.setSelectedElements([]);
+    const source = styledRect();
+    API.setElements([source]);
+    API.setSelectedElements([source]);
+    API.executeAction(actionCopyStyles);
     const before = copiedStyles;
+    expect(before).toContain("#ffc9c9");
 
+    API.setSelectedElements([]);
     API.executeAction(actionCopyStyles);
 
     expect(copiedStyles).toBe(before);

@@ -361,7 +361,8 @@ describe("actionExport", () => {
       return vi.spyOn(h.app, "setAppState");
     };
 
-    it("renders progress toasts from an async generator before saving", async () => {
+    it("renders progress toasts from an async generator and stops at done", async () => {
+      let resumedAfterDone = false;
       const onExport = vi.fn(async function* () {
         yield {
           type: "progress" as const,
@@ -369,6 +370,8 @@ describe("actionExport", () => {
           progress: 0.5,
         };
         yield { type: "done" as const };
+        resumedAfterDone = true;
+        yield { type: "progress" as const, message: "Too late", progress: 1 };
       });
       const setAppStateSpy = await renderWithOnExport(
         onExport as NonNullable<ExcalidrawProps["onExport"]>,
@@ -396,6 +399,7 @@ describe("actionExport", () => {
       const [message, progressBar] = toasts[0].message.props.children;
       expect(message).toBe("Uploading");
       expect(progressBar.props.progress).toBe(0.5);
+      expect(resumedAfterDone).toBe(false);
       expect(saveAsJSONMock).toHaveBeenCalledTimes(1);
     });
 

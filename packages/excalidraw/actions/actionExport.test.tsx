@@ -399,24 +399,29 @@ describe("actionExport", () => {
       expect(saveAsJSONMock).toHaveBeenCalledTimes(1);
     });
 
-    it("shows the default progress toast while a returned promise resolves", async () => {
-      let resolved = false;
-      const setAppStateSpy = await renderWithOnExport(() =>
-        Promise.resolve().then(() => {
-          resolved = true;
-        }),
+    it("shows the default progress toast and waits for a returned promise before saving", async () => {
+      let resolveExport!: () => void;
+      const setAppStateSpy = await renderWithOnExport(
+        () =>
+          new Promise<void>((resolve) => {
+            resolveExport = resolve;
+          }),
       );
 
       await act(async () => {
-        await actionSaveFileToDisk.perform(
+        const save = actionSaveFileToDisk.perform(
           h.app.scene.getElementsIncludingDeleted(),
           h.state,
           null,
           h.app,
         );
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(saveAsJSONMock).not.toHaveBeenCalled();
+        resolveExport();
+        await save;
       });
 
-      expect(resolved).toBe(true);
+      expect(saveAsJSONMock).toHaveBeenCalledTimes(1);
       expect(setAppStateSpy).toHaveBeenCalledWith({
         toast: { message: "Preparing to save...", duration: Infinity },
       });

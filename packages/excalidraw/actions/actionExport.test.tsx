@@ -393,6 +393,9 @@ describe("actionExport", () => {
       );
       expect(toasts).toHaveLength(1);
       expect(toasts[0].duration).toBe(Infinity);
+      const [message, progressBar] = toasts[0].message.props.children;
+      expect(message).toBe("Uploading");
+      expect(progressBar.props.progress).toBe(0.5);
       expect(saveAsJSONMock).toHaveBeenCalledTimes(1);
     });
 

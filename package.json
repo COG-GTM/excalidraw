@@ -91,6 +91,7 @@
     "clean-install": "yarn rm:node_modules && yarn install"
   },
   "resolutions": {
+    "basic-ftp": "6.2.6",
     "postcss": "^8.5.23",
     "strip-ansi": "6.0.1"
   }

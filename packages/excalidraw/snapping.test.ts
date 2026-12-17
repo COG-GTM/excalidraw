@@ -443,6 +443,7 @@ describe("snapping", () => {
       );
 
       expect(snapOffset.x).toBe(3);
+      expect(snapLines.length).toBeGreaterThan(0);
       expect(snapLines.every((line) => line.type === "points")).toBe(true);
     });
 

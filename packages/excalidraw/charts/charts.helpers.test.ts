@@ -7,6 +7,7 @@ import {
 import { newElement, newTextElement } from "@excalidraw/element";
 
 import type { ExcalidrawTextElement } from "@excalidraw/element/types";
+import type { Radians } from "@excalidraw/math";
 
 import {
   BAR_HEIGHT,
@@ -229,6 +230,17 @@ describe("charts.helpers", () => {
       const text = newTextElement({ text: "label", x: 0, y: 100 });
       expect(getRotatedTextElementBottom(text)).toBeCloseTo(
         text.y + text.height,
+      );
+
+      const rotated = newTextElement({
+        text: "a long axis label",
+        x: 0,
+        y: 100,
+        angle: (Math.PI / 2) as Radians,
+      });
+      expect(rotated.width).toBeGreaterThan(rotated.height);
+      expect(getRotatedTextElementBottom(rotated)).toBeCloseTo(
+        rotated.y + rotated.height / 2 + rotated.width / 2,
       );
     });
   });

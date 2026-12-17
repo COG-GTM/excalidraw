@@ -838,7 +838,7 @@ function test(
           includeBoundTextValidation: true,
           ignoreLogs: true,
         }),
-      ).toThrowError(InvalidFractionalIndexError);
+      ).toThrow(InvalidFractionalIndexError);
     }
 
     // clone due to mutation
@@ -856,7 +856,7 @@ function test(
         includeBoundTextValidation: true,
         ignoreLogs: true,
       }),
-    ).not.toThrowError(InvalidFractionalIndexError);
+    ).not.toThrow(InvalidFractionalIndexError);
 
     syncedElements.forEach((synced, index) => {
       const element = elements[index];

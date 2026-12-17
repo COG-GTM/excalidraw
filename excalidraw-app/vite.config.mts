@@ -93,6 +93,9 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: "build",
+      // Vite 7+ defaults to baseline-widely-available (Safari 16.4); keep
+      // Vite 5's former default so Safari 14 can still parse the bundle
+      target: ["es2020", "edge88", "firefox78", "chrome87", "safari14"],
       rollupOptions: {
         output: {
           assetFileNames(chunkInfo) {

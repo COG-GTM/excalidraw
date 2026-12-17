@@ -3,6 +3,7 @@
     "path": "dist/prod/index.js",
     "name": "dist/prod/index.js",
     "limit": "276 kB",
+    "gzip": true,
     "webpack": false,
     "running": false
   },
@@ -10,6 +11,7 @@
     "path": "dist/prod/locales",
     "name": "dist/prod/locales",
     "limit": "619 kB",
+    "gzip": true,
     "webpack": false,
     "running": false
   },
@@ -17,6 +19,7 @@
     "path": ["dist/prod/**/*.js", "!dist/prod/index.js", "!dist/prod/locales/**"],
     "name": "dist/prod chunks",
     "limit": "902 kB",
+    "gzip": true,
     "webpack": false,
     "running": false
   }

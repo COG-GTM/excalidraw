@@ -59,11 +59,11 @@
     "roughjs": "4.6.4"
   },
   "devDependencies": {
-    "cross-env": "7.0.3",
+    "cross-env": "10.1.0",
     "fonteditor-core": "2.4.0",
     "typescript": "5.9.3",
     "wawoff2": "2.0.1",
-    "which": "4.0.0"
+    "which": "6.0.1"
   },
   "bugs": "https://github.com/excalidraw/excalidraw/issues",
   "repository": "https://github.com/excalidraw/excalidraw",

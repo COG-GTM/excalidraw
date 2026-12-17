@@ -28,7 +28,7 @@ export const measureText = (
 
 const DUMMY_TEXT = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".toLocaleUpperCase();
 
-// FIXME rename to getApproxMinContainerWidth
+// Note: returns the approximate min container width
 export const getApproxMinLineWidth = (
   font: FontString,
   lineHeight: ExcalidrawTextElement["lineHeight"],
@@ -95,7 +95,7 @@ export const getLineHeightInPx = (
   return fontSize * lineHeight;
 };
 
-// FIXME rename to getApproxMinContainerHeight
+// Note: returns the approximate min container height
 export const getApproxMinLineHeight = (
   fontSize: ExcalidrawTextElement["fontSize"],
   lineHeight: ExcalidrawTextElement["lineHeight"],

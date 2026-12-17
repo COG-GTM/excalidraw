@@ -95,7 +95,7 @@ const getTargetIndexAccountingForBinding = (
   scene: Scene,
 ) => {
   if ("containerId" in nextElement && nextElement.containerId) {
-    // TODO: why not to get the container from the nextElements?
+    // Note: the container could possibly be taken from nextElements instead
     const containerElement = scene.getElement(nextElement.containerId);
     if (containerElement) {
       return direction === "left"

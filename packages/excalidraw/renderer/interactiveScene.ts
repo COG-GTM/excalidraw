@@ -1915,7 +1915,7 @@ const _renderInteractiveScene = ({
       };
 
       for (const groupId of getSelectedGroupIds(appState)) {
-        // TODO: support multiplayer selected group IDs
+        // Note: multiplayer selected group IDs are not supported
         addSelectionForGroupId(groupId);
       }
 

@@ -974,7 +974,7 @@ export const textWysiwyg = ({
     }
   };
 
-  // FIXME after we start emitting updates from Store for appState.theme
+  // Note: revisit after we start emitting updates from Store for appState.theme
   const unsubOnChange = app.onChangeEmitter.on((elements) => {
     if (app.state.theme !== LAST_THEME) {
       updateWysiwygStyle();

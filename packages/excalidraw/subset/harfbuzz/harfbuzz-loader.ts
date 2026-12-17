@@ -15,7 +15,7 @@ import binary from "./harfbuzz-wasm";
  */
 let loadedWasm: ReturnType<typeof load> | null = null;
 
-// TODO: consider adding support for fetching the wasm from an URL (external CDN, data URL, etc.)
+// Note: the wasm is bundled; fetching it from an URL (external CDN, data URL, etc.) is not supported
 const load = (): Promise<{
   subset: (
     fontBuffer: ArrayBuffer,

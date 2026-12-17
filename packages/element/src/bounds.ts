@@ -665,9 +665,9 @@ export const getMinMaxXYFromCurvePathOps = (
         limits.maxX = Math.max(limits.maxX, maxX);
         limits.maxY = Math.max(limits.maxY, maxY);
       } else if (op === "lineTo") {
-        // TODO: Implement this
+        // Not implemented: does not extend the limits
       } else if (op === "qcurveTo") {
-        // TODO: Implement this
+        // Not implemented: does not extend the limits
       }
       return limits;
     },
@@ -907,7 +907,7 @@ export const getArrowheadPoints = (
   return [tx, ty, x3, y3, x4, y4];
 };
 
-// TODO reuse shape.ts
+// Note: duplicates logic from shape.ts
 const generateLinearElementShape = (
   element: ExcalidrawLinearElement,
 ): Drawable => {
@@ -1231,7 +1231,7 @@ export const pointInsideBounds = <P extends GlobalPoint | LocalPoint>(
 ): boolean =>
   p[0] > bounds[0] && p[0] < bounds[2] && p[1] > bounds[1] && p[1] < bounds[3];
 
-// TODO make pointInsideBounds inclusive and remove this function once we
+// Note: this function exists because pointInsideBounds is not inclusive; it can go once we
 // test nothing is breaking
 export const pointInsideBoundsInclusive = <P extends GlobalPoint | LocalPoint>(
   p: P,

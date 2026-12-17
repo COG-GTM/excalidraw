@@ -114,7 +114,7 @@ export const duplicateElements = (
          * user interaction.
          */
         type: "everything";
-        // TODO remove/review this once we add frame children order migration
+        // Note: revisit this once frame children order migration exists
         // and invariant checks
         preserveFrameChildrenOrder?: boolean;
       }

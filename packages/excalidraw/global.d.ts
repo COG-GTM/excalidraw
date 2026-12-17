@@ -1,5 +1,5 @@
 interface Window {
-  ClipboardItem: any;
+  ClipboardItem: typeof ClipboardItem;
   __EXCALIDRAW_SHA__: string | undefined;
   EXCALIDRAW_ASSET_PATH: string | string[] | undefined;
   EXCALIDRAW_THROTTLE_RENDER: boolean | undefined;
@@ -27,7 +27,7 @@ interface CanvasRenderingContext2D {
 }
 
 interface Clipboard extends EventTarget {
-  write(data: any[]): Promise<void>;
+  write(data: ClipboardItem[]): Promise<void>;
 }
 
 // PNG encoding/decoding
@@ -82,13 +82,13 @@ declare module "image-blob-reduce" {
           out_canvas: HTMLCanvasElement;
           out_blob: Blob;
         },
-      ): Promise<any>;
+      ): Promise<{ out_canvas: HTMLCanvasElement; out_blob: Blob }>;
     }
 
     interface ImageBlobReduceStatic {
-      new (options?: any): ImageBlobReduce;
+      new (options?: { pica?: Pica }): ImageBlobReduce;
 
-      (options?: any): ImageBlobReduce;
+      (options?: { pica?: Pica }): ImageBlobReduce;
     }
 
     interface ImageBlobReduceOptions extends PicaResizeOptions {

@@ -69,14 +69,14 @@ export const updateImageCache = async ({
               const image = await imagePromise;
 
               imageCache.set(fileId, { ...data, image });
-            } catch (error: any) {
+            } catch (error) {
               erroredFiles.set(fileId, true);
             }
           })(),
         );
       }
       return promises;
-    }, [] as Promise<any>[]),
+    }, [] as Promise<void>[]),
   );
 
   return {

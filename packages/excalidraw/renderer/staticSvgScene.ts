@@ -771,7 +771,7 @@ export const renderSceneToSvg = (
               "[NONDELETED][INVARIANT] Skipped rendering deleted bound text element",
             );
           }
-        } catch (error: any) {
+        } catch (error) {
           console.error(error);
         }
       }
@@ -793,7 +793,7 @@ export const renderSceneToSvg = (
             element.y + renderConfig.offsetY,
             renderConfig,
           );
-        } catch (error: any) {
+        } catch (error) {
           console.error(error);
         }
       }

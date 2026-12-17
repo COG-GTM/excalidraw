@@ -8,6 +8,7 @@ import {
 import { restoreElements } from "@excalidraw/excalidraw/data/restore";
 import { getSceneVersion } from "@excalidraw/element";
 import { initializeApp } from "firebase/app";
+
 import {
   getFirestore,
   doc,
@@ -34,6 +35,8 @@ import { FILE_CACHE_MAX_AGE_SEC } from "../app_constants";
 
 import { getSyncableElements } from ".";
 
+import type { FirebaseOptions } from "firebase/app";
+
 import type { SyncableExcalidrawElement } from ".";
 import type Portal from "../collab/Portal";
 import type { Socket } from "socket.io-client";
@@ -41,10 +44,10 @@ import type { Socket } from "socket.io-client";
 // private
 // -----------------------------------------------------------------------------
 
-let FIREBASE_CONFIG: Record<string, any>;
+let FIREBASE_CONFIG: FirebaseOptions;
 try {
   FIREBASE_CONFIG = JSON.parse(import.meta.env.VITE_APP_FIREBASE_CONFIG);
-} catch (error: any) {
+} catch (error) {
   console.warn(
     `Error JSON parsing firebase config. Supplied value: ${
       import.meta.env.VITE_APP_FIREBASE_CONFIG
@@ -162,7 +165,7 @@ export const saveFilesToFirebase = async ({
           cacheControl: `public, max-age=${FILE_CACHE_MAX_AGE_SEC}`,
         });
         savedFiles.push(id);
-      } catch (error: any) {
+      } catch (error) {
         erroredFiles.push(id);
       }
     }),
@@ -308,7 +311,7 @@ export const loadFilesFromFirebase = async (
         } else {
           erroredFiles.set(id, true);
         }
-      } catch (error: any) {
+      } catch (error) {
         erroredFiles.set(id, true);
         console.error(error);
       }

@@ -72,15 +72,22 @@ export const probablySupportsClipboardBlob =
   "toBlob" in HTMLCanvasElement.prototype;
 
 const clipboardContainsElements = (
-  contents: any,
+  contents: unknown,
 ): contents is { elements: ExcalidrawElement[]; files?: BinaryFiles } => {
+  const data = contents as {
+    type?: string;
+    elements?: unknown;
+  } | null;
   if (
-    [
-      EXPORT_DATA_TYPES.excalidraw,
-      EXPORT_DATA_TYPES.excalidrawClipboard,
-      EXPORT_DATA_TYPES.excalidrawClipboardWithAPI,
-    ].includes(contents?.type) &&
-    Array.isArray(contents.elements)
+    data?.type !== undefined &&
+    (
+      [
+        EXPORT_DATA_TYPES.excalidraw,
+        EXPORT_DATA_TYPES.excalidrawClipboard,
+        EXPORT_DATA_TYPES.excalidrawClipboardWithAPI,
+      ] as string[]
+    ).includes(data.type) &&
+    Array.isArray(data?.elements)
   ) {
     return true;
   }
@@ -114,8 +121,8 @@ export const createPasteEvent = ({
         if (event.clipboardData?.getData(type) !== value) {
           throw new Error(`Failed to set "${type}" as clipboardData item`);
         }
-      } catch (error: any) {
-        throw new Error(error.message);
+      } catch (error) {
+        throw new Error((error as Error).message);
       }
     }
   }
@@ -131,8 +138,8 @@ export const createPasteEvent = ({
             `Failed to set file "${file.name}" as clipboardData item`,
           );
         }
-      } catch (error: any) {
-        throw new Error(error.message);
+      } catch (error) {
+        throw new Error((error as Error).message);
       }
     }
   }
@@ -243,8 +250,8 @@ const maybeParseHTMLDataItem = (
     if (content.length) {
       return { type: "mixedContent", value: content };
     }
-  } catch (error: any) {
-    console.error(`error in parseHTMLFromPaste: ${error.message}`);
+  } catch (error) {
+    console.error(`error in parseHTMLFromPaste: ${(error as Error).message}`);
   }
 
   return null;
@@ -261,27 +268,33 @@ export const readSystemClipboard = async () => {
 
   try {
     clipboardItems = await navigator.clipboard?.read();
-  } catch (error: any) {
+  } catch (error) {
     try {
       if (navigator.clipboard?.readText) {
         console.warn(
-          `navigator.clipboard.readText() failed (${error.message}). Failling back to navigator.clipboard.read()`,
+          `navigator.clipboard.readText() failed (${
+            (error as Error).message
+          }). Failling back to navigator.clipboard.read()`,
         );
         const readText = await navigator.clipboard?.readText();
         if (readText) {
           return { [MIME_TYPES.text]: readText };
         }
       }
-    } catch (error: any) {
+    } catch (error) {
       // @ts-ignore
       if (navigator.clipboard?.read) {
         console.warn(
-          `navigator.clipboard.readText() failed (${error.message}). Failling back to navigator.clipboard.read()`,
+          `navigator.clipboard.readText() failed (${
+            (error as Error).message
+          }). Failling back to navigator.clipboard.read()`,
         );
       } else {
-        if (error.name === "DataError") {
+        if ((error as Error).name === "DataError") {
           console.warn(
-            `navigator.clipboard.read() error, clipboard is probably empty: ${error.message}`,
+            `navigator.clipboard.read() error, clipboard is probably empty: ${
+              (error as Error).message
+            }`,
           );
           return types;
         }
@@ -307,11 +320,13 @@ export const readSystemClipboard = async () => {
         } else {
           throw new ExcalidrawError(`Unsupported clipboard type: ${type}`);
         }
-      } catch (error: any) {
+      } catch (error) {
         console.warn(
           error instanceof ExcalidrawError
             ? error.message
-            : `Cannot retrieve ${type} from clipboardItem: ${error.message}`,
+            : `Cannot retrieve ${type} from clipboardItem: ${
+                (error as Error).message
+              }`,
         );
       }
     }
@@ -569,7 +584,7 @@ export const copyBlobToClipboardAsPng = async (blob: Blob | Promise<Blob>) => {
         [MIME_TYPES.png]: blob,
       }),
     ]);
-  } catch (error: any) {
+  } catch (error) {
     // if we're using a Promise ClipboardItem, let's try constructing
     // with resolution value instead
     if (isPromiseLike(blob)) {
@@ -608,7 +623,7 @@ export const copyTextToSystemClipboard = async <
       }
       return;
     }
-  } catch (error: any) {
+  } catch (error) {
     console.error(error);
   }
 
@@ -625,7 +640,7 @@ export const copyTextToSystemClipboard = async <
       // not focused
       await navigator.clipboard.writeText(plainTextEntry[1]);
       return;
-    } catch (error: any) {
+    } catch (error) {
       console.error(error);
     }
   }
@@ -670,7 +685,7 @@ const copyTextViaExecCommand = (text: string | null) => {
     textarea.setSelectionRange(0, textarea.value.length);
 
     success = document.execCommand("copy");
-  } catch (error: any) {
+  } catch (error) {
     console.error(error);
   }
 

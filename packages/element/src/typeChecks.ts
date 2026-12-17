@@ -242,9 +242,10 @@ export const isTextBindableContainer = <T extends ExcalidrawElement>(
 };
 
 export const isExcalidrawElement = (
-  element: any,
+  element: unknown,
 ): element is ExcalidrawElement => {
-  const type: ExcalidrawElementType | undefined = element?.type;
+  const type = (element as { type?: ExcalidrawElementType } | null | undefined)
+    ?.type;
   if (!type) {
     return false;
   }

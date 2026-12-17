@@ -192,6 +192,12 @@ describe("renderSceneToSvg", () => {
       DARK_THEME_FILTER,
     );
     expect(svg.querySelector("#image-clipPath-img1 rect")).not.toBeNull();
+    const clipped = svg.querySelector(
+      '[clip-path="url(#image-clipPath-img1)"]',
+    );
+    expect(clipped?.querySelector("use")?.getAttribute("href")).toBe(
+      "#image-file1",
+    );
   });
 
   it("masks cropped images", async () => {

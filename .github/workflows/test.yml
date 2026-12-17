@@ -13,7 +13,13 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20.x
-      - name: Install and test
+      - name: Install and test with coverage
         run: |
           yarn install
-          yarn test:app
+          yarn test:coverage --watch=false
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: coverage
+          path: coverage/

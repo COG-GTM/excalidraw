@@ -1,4 +1,5 @@
 import { arrayToMap } from "@excalidraw/common";
+import { getCommonBounds } from "@excalidraw/element";
 import { pointFrom } from "@excalidraw/math";
 
 import type { GlobalPoint } from "@excalidraw/math";
@@ -474,6 +475,8 @@ describe("snapping", () => {
       const elements = [selected, rect("r", 200, 0)];
       const app = createApp({ selectedElementIds: { s: true } });
       primeSnapCache(elements, [selected], app.state);
+      // drag the rotated bounds' right edge to 3px short of the reference
+      const [, , maxX] = getCommonBounds([selected]);
 
       expect(
         snapResizingElements(
@@ -481,7 +484,7 @@ describe("snapping", () => {
           [selected],
           app,
           noModifiers,
-          { x: 97, y: 0 },
+          { x: 197 - maxX, y: 0 },
           "e",
         ),
       ).toEqual({ snapOffset: { x: 0, y: 0 }, snapLines: [] });

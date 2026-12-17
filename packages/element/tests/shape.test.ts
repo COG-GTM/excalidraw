@@ -227,7 +227,10 @@ describe("shape", () => {
     });
 
     it("keeps the points when opening a polygon", () => {
-      const element = line([0, 0], [100, 0], [100, 100], [0, 0]);
+      const element = {
+        ...line([0, 0], [100, 0], [100, 100], [0, 0]),
+        polygon: true,
+      };
       expect(toggleLinePolygonState(element, false)).toEqual({
         polygon: false,
         points: element.points,
@@ -254,6 +257,10 @@ describe("shape", () => {
         expect(Math.min(...ys)).toBeLessThan(0);
         expect(Math.max(...ys)).toBeGreaterThan(0);
       }
+
+      expect(getFreedrawOutlinePoints(constant)).not.toEqual(
+        getFreedrawOutlinePoints(variable),
+      );
     });
   });
 });

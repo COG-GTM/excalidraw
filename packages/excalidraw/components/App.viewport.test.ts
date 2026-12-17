@@ -161,6 +161,7 @@ describe("AppViewport", () => {
   describe("setViewport", () => {
     it("centers an element target immediately when animation is off", () => {
       const app = createApp();
+      app.state.shouldCacheIgnoreZoom = true;
       createViewport(app).setViewport({ target: "rect", animation: false });
 
       const { scrollX, scrollY, zoom, shouldCacheIgnoreZoom } = app.state;
@@ -190,6 +191,7 @@ describe("AppViewport", () => {
     it("clears constraints when reset", () => {
       const app = createApp();
       app.state.scrollConstraints = {} as AppState["scrollConstraints"];
+      app.state.shouldCacheIgnoreZoom = true;
       createViewport(app).setViewport(null);
       expect(app.state.scrollConstraints).toBeNull();
       expect(app.state.shouldCacheIgnoreZoom).toBe(false);

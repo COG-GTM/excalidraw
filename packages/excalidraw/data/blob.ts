@@ -25,6 +25,8 @@ import {
   restoreLibraryItems,
 } from "./restore";
 
+import type { PicaOptions } from "pica";
+
 import type { AppState, DataURL, LibraryItem } from "../types";
 
 import type { ImportedLibraryData } from "./types";
@@ -389,9 +391,16 @@ export const resizeImageFile = async (
   // CRA's minification settings break pica in WebWorkers, so let's disable
   // them for now
   // https://github.com/nodeca/image-blob-reduce/issues/21#issuecomment-757365513
-  const reduce = imageBlobReduce({
-    pica: pica({ features: ["js", "wasm"] }),
-  });
+  const picaInstance = pica({
+    features: ["js", "wasm"],
+    // image-blob-reduce@3 reads `pica.options.createCanvas`, which pica@10
+    // no longer provides
+    createCanvas: (width: number, height: number) =>
+      picaInstance.createCanvas(width, height),
+  } as PicaOptions);
+  await picaInstance.init();
+
+  const reduce = imageBlobReduce({ pica: picaInstance });
 
   if (opts.outputType) {
     const { outputType } = opts;
@@ -404,7 +413,7 @@ export const resizeImageFile = async (
   }
 
   return new File(
-    [await reduce.toBlob(file, { max: opts.maxWidthOrHeight, alpha: true })],
+    [await reduce.toBlob(file, { max: opts.maxWidthOrHeight })],
     file.name,
     {
       type: opts.outputType || file.type,

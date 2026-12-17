@@ -70,9 +70,17 @@ interface Uint8Array {
 }
 // --------------------------------------------------------------------------—
 
+// pako doesn't ship its own type declarations
+declare module "pako" {
+  type PakoInput = Uint8Array | ArrayBuffer;
+  export function deflate(data: PakoInput | string): Uint8Array;
+  export function inflate(data: PakoInput, options: { to: "string" }): string;
+  export function inflate(data: PakoInput): Uint8Array;
+}
+
 // https://github.com/nodeca/image-blob-reduce/issues/23#issuecomment-783271848
 declare module "image-blob-reduce" {
-  import type { PicaResizeOptions, Pica } from "pica";
+  import type { ResizeOptions, Pica } from "pica";
   namespace ImageBlobReduce {
     interface ImageBlobReduce {
       toBlob(file: File, options: ImageBlobReduceOptions): Promise<Blob>;
@@ -91,7 +99,7 @@ declare module "image-blob-reduce" {
       (options?: any): ImageBlobReduce;
     }
 
-    interface ImageBlobReduceOptions extends PicaResizeOptions {
+    interface ImageBlobReduceOptions extends ResizeOptions {
       max: number;
     }
   }

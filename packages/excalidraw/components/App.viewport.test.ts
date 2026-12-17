@@ -83,15 +83,17 @@ describe("AppViewport", () => {
 
     it("measures docked UI relative to the editor container", () => {
       const container = document.createElement("div");
+      container.getBoundingClientRect = () =>
+        ({ top: 100, left: 50, width: 1000, height: 800 } as DOMRect);
       container.append(
-        uiNode("top", { top: 0, left: 0, width: 1000, height: 60 }),
-        uiNode("bottom", { top: 750, left: 0, width: 1000, height: 50 }),
+        uiNode("top", { top: 100, left: 50, width: 1000, height: 60 }),
+        uiNode("bottom", { top: 850, left: 50, width: 1000, height: 50 }),
         uiNode(
           "side",
-          { top: 100, left: 0, width: 200, height: 300 },
+          { top: 200, left: 50, width: 200, height: 300 },
           "stylesPanel",
         ),
-        uiNode("side", { top: 100, left: 700, width: 300, height: 300 }),
+        uiNode("side", { top: 200, left: 750, width: 300, height: 300 }),
       );
 
       expect(

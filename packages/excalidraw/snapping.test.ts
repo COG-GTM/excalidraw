@@ -1,4 +1,4 @@
-import { arrayToMap } from "@excalidraw/common";
+import { arrayToMap, KEYS } from "@excalidraw/common";
 import { getCommonBounds } from "@excalidraw/element";
 import { pointFrom } from "@excalidraw/math";
 
@@ -32,7 +32,7 @@ const noModifiers = {
   altKey: false,
 };
 
-const ctrlOrCmd = { ...noModifiers, ctrlKey: true, metaKey: true };
+const ctrlOrCmd = { ...noModifiers, [KEYS.CTRL_OR_CMD]: true };
 
 const createApp = (
   state: Partial<AppState> = {},

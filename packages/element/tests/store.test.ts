@@ -327,6 +327,13 @@ describe("store", () => {
 
       expect(durable).not.toHaveBeenCalled();
       expect(store.snapshot.isEmpty()).toBe(true);
+
+      const listener = vi.fn();
+      store.onStoreIncrementEmitter.on(listener);
+      store.commit(toMap([rect("a")]), appState());
+
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(listener.mock.calls[0][0].change.elements.a).toBeDefined();
     });
 
     it("prefers capture over other scheduled actions", () => {

@@ -9,15 +9,13 @@ export type ResolvablePromise<T> = Promise<T> & {
   reject: (error: Error) => void;
 };
 export const resolvablePromise = <T>() => {
-  let resolve!: any;
-  let reject!: any;
-  const promise = new Promise((_resolve, _reject) => {
-    resolve = _resolve;
+  let resolve!: ResolvablePromise<T>["resolve"];
+  let reject!: ResolvablePromise<T>["reject"];
+  const promise = new Promise<T>((_resolve, _reject) => {
+    resolve = _resolve as ResolvablePromise<T>["resolve"];
     reject = _reject;
   });
-  (promise as any).resolve = resolve;
-  (promise as any).reject = reject;
-  return promise as ResolvablePromise<T>;
+  return Object.assign(promise, { resolve, reject });
 };
 
 export const distance2d = (x1: number, y1: number, x2: number, y2: number) => {
@@ -55,7 +53,7 @@ export const fileOpen = <M extends boolean | undefined = false>(opts: {
   }) as Promise<RetType>;
 };
 
-export const debounce = <T extends any[]>(
+export const debounce = <T extends unknown[]>(
   fn: (...args: T) => void,
   timeout: number,
 ) => {
@@ -85,7 +83,7 @@ export const debounce = <T extends any[]>(
 };
 
 export const withBatchedUpdates = <
-  TFunction extends ((event: any) => void) | (() => void),
+  TFunction extends ((event: PointerEvent) => void) | (() => void),
 >(
   func: Parameters<TFunction>["length"] extends 0 | 1 ? TFunction : never,
 ) =>
@@ -98,7 +96,7 @@ export const withBatchedUpdates = <
  * animation frame
  */
 export const withBatchedUpdatesThrottled = <
-  TFunction extends ((event: any) => void) | (() => void),
+  TFunction extends ((event: PointerEvent) => void) | (() => void),
 >(
   func: Parameters<TFunction>["length"] extends 0 | 1 ? TFunction : never,
 ) => {

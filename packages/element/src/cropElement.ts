@@ -1,6 +1,8 @@
 import {
+  type GlobalPoint,
   type Radians,
   pointFrom,
+  pointFromPair,
   pointCenter,
   pointRotateRads,
   vectorFromPoint,
@@ -417,9 +419,9 @@ const recomputeOrigin = (
     stateAtCropStart.height,
     true,
   );
-  const startTopLeft = pointFrom(x1, y1);
-  const startBottomRight = pointFrom(x2, y2);
-  const startCenter: any = pointCenter(startTopLeft, startBottomRight);
+  const startTopLeft = pointFrom<GlobalPoint>(x1, y1);
+  const startBottomRight = pointFrom<GlobalPoint>(x2, y2);
+  const startCenter = pointCenter(startTopLeft, startBottomRight);
 
   const [newBoundsX1, newBoundsY1, newBoundsX2, newBoundsY2] =
     getResizedElementAbsoluteCoords(stateAtCropStart, width, height, true);
@@ -455,12 +457,20 @@ const recomputeOrigin = (
 
   // adjust topLeft to new rotation point
   const angle = stateAtCropStart.angle;
-  const rotatedTopLeft = pointRotateRads(newTopLeft, startCenter, angle);
+  const rotatedTopLeft = pointRotateRads(
+    pointFromPair<GlobalPoint>(newTopLeft),
+    startCenter,
+    angle,
+  );
   const newCenter: Point = [
     newTopLeft[0] + Math.abs(newBoundsWidth) / 2,
     newTopLeft[1] + Math.abs(newBoundsHeight) / 2,
   ];
-  const rotatedNewCenter = pointRotateRads(newCenter, startCenter, angle);
+  const rotatedNewCenter = pointRotateRads(
+    pointFromPair<GlobalPoint>(newCenter),
+    startCenter,
+    angle,
+  );
   newTopLeft = pointRotateRads(
     rotatedTopLeft,
     rotatedNewCenter,

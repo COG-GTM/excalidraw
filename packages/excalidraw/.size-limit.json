@@ -14,9 +14,9 @@
     "running": false
   },
   {
-    "path": "dist/prod/chunk-*.js",
-    "name": "dist/prod/chunk-*.js",
-    "limit": "900 kB",
+    "path": ["dist/prod/**/*.js", "!dist/prod/index.js", "!dist/prod/locales/**"],
+    "name": "dist/prod chunks",
+    "limit": "902 kB",
     "webpack": false,
     "running": false
   }

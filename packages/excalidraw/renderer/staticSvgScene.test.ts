@@ -227,6 +227,8 @@ describe("renderSceneToSvg", () => {
 
     expect(svg.querySelector("symbol")?.id).toMatch(/^image-crop-file1-/);
     expect(svg.querySelector("#mask-image-crop-cropped rect")).not.toBeNull();
+    const masked = svg.querySelector('[mask="url(#mask-image-crop-cropped)"]');
+    expect(masked?.querySelector("use")).not.toBeNull();
   });
 
   it("does not render images without file data", async () => {

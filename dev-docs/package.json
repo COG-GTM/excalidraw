@@ -47,5 +47,9 @@
   },
   "engines": {
     "node": ">=16.14"
+  },
+  "resolutions": {
+    "eta": "2.0.0",
+    "websocket-driver": "^0.8.3"
   }
 }

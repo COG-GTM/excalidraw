@@ -700,7 +700,7 @@ export const renderSelectionElement = (
 
   // render from 0.5px offset  to get 1px wide line
   // https://stackoverflow.com/questions/7530593/html5-canvas-and-line-width/7531540#7531540
-  // TODO can be be improved by offseting to the negative when user selects
+  // Note: could be improved by offsetting to the negative when user selects
   // from right to left
   const offset = 0.5 / appState.zoom.value;
 
@@ -751,7 +751,7 @@ export const renderElement = (
           appState.theme === THEME.DARK,
         );
 
-        // TODO change later to only affect AI frames
+        // Note: applies to all frames, not only AI frames
         if (isMagicFrameElement(element)) {
           context.strokeStyle =
             appState.theme === THEME.LIGHT

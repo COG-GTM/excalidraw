@@ -992,7 +992,7 @@ export const updateElbowArrowPoints = (
 
   // During all element replacement in the scene, we just need to renormalize
   // the arrow
-  // TODO (dwelle,mtolmacs): Remove this once Scene.getScene() is removed
+  // Note (dwelle,mtolmacs): can be removed once Scene.getScene() is removed
   const {
     startBinding: updatedStartBinding,
     endBinding: updatedEndBinding,
@@ -1056,7 +1056,7 @@ export const updateElbowArrowPoints = (
 
   // 0. During all element replacement in the scene, we just need to renormalize
   // the arrow
-  // TODO (dwelle,mtolmacs): Remove this once Scene.getScene() is removed
+  // Note (dwelle,mtolmacs): can be removed once Scene.getScene() is removed
   if (elementsMap.size === 0 && areUpdatedPointsValid) {
     return normalizeArrowElementUpdate(
       updatedPoints.map((p) =>

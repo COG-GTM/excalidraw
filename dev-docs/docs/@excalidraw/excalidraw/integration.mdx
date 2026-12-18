@@ -2,10 +2,11 @@
 
 ## Module bundler
 
-If you are using a module bundler (for instance, Webpack), you can import it as an ES6 module as shown below
+If you are using a module bundler (for instance, Webpack), you can import it as an ES6 module as shown below. Also import the package stylesheet once; without it the editor renders unstyled.
 
 ```js
 import { Excalidraw } from "@excalidraw/excalidraw";
+import "@excalidraw/excalidraw/index.css";
 ```
 
 :::info

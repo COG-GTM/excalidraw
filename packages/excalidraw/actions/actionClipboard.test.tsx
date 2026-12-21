@@ -195,7 +195,7 @@ describe("actionClipboard", () => {
       consoleError.mockRestore();
     });
 
-    it("shows a parse error when the app fails to handle the paste", async () => {
+    it("shows a parse error when pasteFromClipboard throws synchronously", async () => {
       readClipboardMock.mockResolvedValueOnce({ "text/plain": "x" });
       vi.spyOn(h.app, "pasteFromClipboard").mockImplementation(() => {
         throw new Error("parse");

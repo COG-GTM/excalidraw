@@ -125,7 +125,7 @@ describe("actionStyles", () => {
     const [sourceContainer, sourceText] = createContainerWithText(
       "source",
       { strokeColor: "#1971c2" },
-      { fontSize: 36, fontFamily: FONT_FAMILY.Nunito, textAlign: "left" },
+      { fontSize: 36, fontFamily: FONT_FAMILY.Nunito, textAlign: "right" },
     );
     const [targetContainer, targetText] = createContainerWithText("target");
     API.setElements([sourceContainer, sourceText, targetContainer, targetText]);
@@ -137,7 +137,8 @@ describe("actionStyles", () => {
     const pastedText = getElement(targetText.id) as typeof targetText;
     expect(pastedText.fontSize).toBe(36);
     expect(pastedText.fontFamily).toBe(FONT_FAMILY.Nunito);
-    expect(pastedText.textAlign).toBe("left");
+    expect(targetText.textAlign).toBe("left");
+    expect(pastedText.textAlign).toBe("right");
     expect(pastedText.containerId).toBe(targetContainer.id);
   });
 

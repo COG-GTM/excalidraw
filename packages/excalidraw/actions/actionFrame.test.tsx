@@ -243,11 +243,25 @@ describe("actionFrame", () => {
     });
 
     it("keeps the other frameRendering flags untouched", () => {
-      const { name, outline, clip } = h.state.frameRendering;
+      act(() =>
+        h.setState({
+          frameRendering: {
+            enabled: true,
+            name: false,
+            outline: true,
+            clip: false,
+          },
+        }),
+      );
 
       API.executeAction(actionupdateFrameRendering);
 
-      expect(h.state.frameRendering).toMatchObject({ name, outline, clip });
+      expect(h.state.frameRendering).toEqual({
+        enabled: false,
+        name: false,
+        outline: true,
+        clip: false,
+      });
     });
   });
 

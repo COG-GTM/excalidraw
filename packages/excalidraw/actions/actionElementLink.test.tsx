@@ -82,6 +82,7 @@ describe("actionElementLink", () => {
 
       expect(copyMock).toHaveBeenCalledTimes(1);
       const link = new URL(copyMock.mock.calls[0][0] as string);
+      expect(link.host).toBe(window.location.host);
       expect(link.searchParams.get(ELEMENT_LINK_KEY)).toBe(rect.id);
       expect(result).toMatchObject({
         appState: {
@@ -102,6 +103,7 @@ describe("actionElementLink", () => {
       );
 
       const link = new URL(copyMock.mock.calls[0][0] as string);
+      expect(link.host).toBe(window.location.host);
       expect(link.searchParams.get(ELEMENT_LINK_KEY)).toBe("group");
     });
 

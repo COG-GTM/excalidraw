@@ -1,3 +1,5 @@
+import { vi } from "vitest";
+
 import {
   CODES,
   DEFAULT_FONT_FAMILY,
@@ -68,13 +70,16 @@ describe("actionStyles", () => {
     await render(<Excalidraw handleKeyboardGlobally={true} />);
   });
 
-  // must run first: relies on module state where nothing was copied yet
-  it("paste is a no-op when no styles were copied", () => {
+  it("paste is a no-op when no styles were copied", async () => {
+    vi.resetModules();
+    const { actionPasteStyles: freshPasteStyles } = await import(
+      "./actionStyles"
+    );
     const rect = API.createElement({ type: "rectangle", id: "rect" });
     API.setElements([rect]);
     API.setSelectedElements([rect]);
 
-    const result = actionPasteStyles.perform(
+    const result = freshPasteStyles.perform(
       h.app.scene.getElementsIncludingDeleted(),
       h.state,
       null,

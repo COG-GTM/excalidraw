@@ -4,6 +4,7 @@ import { KEYS, THEME } from "@excalidraw/common";
 
 import type { OrderedExcalidrawElement } from "@excalidraw/element/types";
 
+import { Toast } from "../components/Toast";
 import { loadFromJSON, saveAsJSON } from "../data/index";
 import { resaveAsImageWithScene } from "../data/resave";
 import { Excalidraw } from "../index";
@@ -319,9 +320,11 @@ describe("saveToActiveFile with props.onExport", () => {
       ([state]) => (state as { toast: any }).toast,
     );
     expect(toasts).toHaveLength(2);
-    // with a progress value, the message is wrapped together with a progress bar
     expect(toasts[0].duration).toBe(Infinity);
-    expect(toasts[0].message).not.toBe("Uploading");
+    const [progressText, progressBar] = toasts[0].message.props.children;
+    expect(progressText).toBe("Uploading");
+    expect(progressBar.type).toBe(Toast.ProgressBar);
+    expect(progressBar.props.progress).toBe(0.5);
     expect(toasts[1]).toEqual({ message: "Almost there", duration: Infinity });
     expect(saveAsJSONMock).toHaveBeenCalledTimes(1);
   });

@@ -154,12 +154,13 @@ describe("actionStyles", () => {
       { fontSize: 28 },
     );
     API.setElements([source, container, text]);
+    const textBefore = { ...text };
 
     copyStylesFrom("source");
     pasteStylesTo(container.id);
 
     expect(getElement(container.id).strokeColor).toBe("#2f9e44");
-    expect(getElement(text.id)).toEqual(text);
+    expect(getElement(text.id)).toEqual(textBefore);
   });
 
   it("resets text properties to defaults when pasting non-text styles onto text", () => {

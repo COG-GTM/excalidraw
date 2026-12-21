@@ -271,17 +271,38 @@ describe("saveToActiveFile with props.onExport", () => {
     expect(savedData!.elements).toBe(h.elements);
   });
 
-  it("shows a progress toast while a promise returned by onExport is pending", async () => {
-    const onExport = vi.fn(async () => {});
+  it("shows a progress toast and waits for a pending onExport promise before saving", async () => {
+    let resolveExport!: () => void;
+    const onExport = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveExport = resolve;
+        }),
+    );
     await renderEditor({ onExport });
     const setAppState = vi.spyOn(h.app, "setAppState");
 
-    await perform(actionSaveToActiveFile);
+    const pending = actionSaveToActiveFile.perform(
+      h.app.scene.getElementsIncludingDeleted(),
+      h.state,
+      null,
+      h.app,
+    );
+    await vi.waitFor(() => expect(onExport).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(setAppState).toHaveBeenCalledWith({
       toast: { message: "Preparing to save...", duration: Infinity },
     });
+    expect(savedData).toBe(null);
+
+    await act(async () => {
+      resolveExport();
+      await pending;
+    });
+
     expect(saveAsJSONMock).toHaveBeenCalledTimes(1);
+    expect(savedData!.elements).toBe(h.elements);
   });
 
   it("consumes onExport progress updates from an async generator", async () => {

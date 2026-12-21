@@ -295,6 +295,7 @@ describe("actionClipboard", () => {
       );
 
       expect(exportCanvasMock.mock.calls[0][1]).toHaveLength(4);
+      expect(exportCanvasMock.mock.calls[0][2].exportWithDarkMode).toBe(true);
       expect(result).toMatchObject({
         appState: {
           toast: { message: "Copied canvas to clipboard as SVG\n(Dark mode)" },
@@ -391,6 +392,7 @@ describe("actionClipboard", () => {
         h.app,
       );
 
+      expect(exportCanvasMock.mock.calls[0][2].exportWithDarkMode).toBe(true);
       expect(result).toMatchObject({
         appState: {
           toast: { message: "Copied canvas to clipboard as PNG\n(Dark mode)" },

@@ -494,6 +494,102 @@ export const distributeLibraryItemsOnSquareGrid = (
   return resElements;
 };
 
+const validatePathSegments = (
+  pathname: string,
+  libraryUrl: string,
+): string[] => {
+  const safeSegments: string[] = [];
+  for (const segment of pathname.split("/")) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+    }
+    if (decoded === ".." || decoded === "." || /[/\\]/.test(decoded)) {
+      throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+    }
+    safeSegments.push(encodeURIComponent(decoded));
+  }
+  return safeSegments;
+};
+
+const parseValidatedLibraryUrl = (
+  libraryUrl: string,
+  validator:
+    | ((libraryUrl: string) => boolean)
+    | string[] = ALLOWED_LIBRARY_URLS,
+): string => {
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(libraryUrl);
+  } catch {
+    throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+  }
+
+  if (parsedUrl.username || parsedUrl.password) {
+    throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+  }
+
+  const safeSegments = validatePathSegments(parsedUrl.pathname, libraryUrl);
+
+  const isValid =
+    typeof validator === "function"
+      ? (parsedUrl.protocol === "https:" || parsedUrl.protocol === "http:") &&
+        validator(libraryUrl)
+      : parsedUrl.protocol === "https:" &&
+        validator.some((allowedUrlDef) => {
+          const allowedUrl = new URL(
+            `https://${allowedUrlDef.replace(/^https?:\/\//, "")}`,
+          );
+
+          if (parsedUrl.port !== allowedUrl.port) {
+            return false;
+          }
+
+          const isAllowedHostname =
+            parsedUrl.hostname === allowedUrl.hostname ||
+            parsedUrl.hostname.endsWith(`.${allowedUrl.hostname}`);
+
+          const allowedPathname = allowedUrl.pathname.replace(/\/+$/, "");
+          const isAllowedPathname =
+            allowedPathname === "" ||
+            parsedUrl.pathname === allowedPathname ||
+            parsedUrl.pathname.startsWith(`${allowedPathname}/`);
+
+          return isAllowedHostname && isAllowedPathname;
+        });
+
+  if (!isValid) {
+    throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+  }
+
+  const safeProtocol = parsedUrl.protocol === "https:" ? "https:" : "http:";
+  const safeHostname = encodeURIComponent(parsedUrl.hostname);
+  if (safeHostname !== parsedUrl.hostname) {
+    throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+  }
+  const safePort = parsedUrl.port
+    ? `:${encodeURIComponent(parsedUrl.port)}`
+    : "";
+  const safePathname = safeSegments.join("/");
+
+  let safeUrl = `${safeProtocol}//${safeHostname}${safePort}${safePathname}`;
+  if (parsedUrl.search) {
+    const safeParams: string[] = [];
+    for (const [key, value] of parsedUrl.searchParams.entries()) {
+      safeParams.push(
+        `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
+      );
+    }
+    if (safeParams.length > 0) {
+      safeUrl = `${safeUrl}?${safeParams.join("&")}`;
+    }
+  }
+
+  return safeUrl;
+};
+
 export const validateLibraryUrl = (
   libraryUrl: string,
   /**
@@ -503,28 +599,8 @@ export const validateLibraryUrl = (
     | ((libraryUrl: string) => boolean)
     | string[] = ALLOWED_LIBRARY_URLS,
 ): true => {
-  if (
-    typeof validator === "function"
-      ? validator(libraryUrl)
-      : validator.some((allowedUrlDef) => {
-          const allowedUrl = new URL(
-            `https://${allowedUrlDef.replace(/^https?:\/\//, "")}`,
-          );
-
-          const { hostname, pathname } = new URL(libraryUrl);
-
-          return (
-            new RegExp(`(^|\\.)${allowedUrl.hostname}$`).test(hostname) &&
-            new RegExp(
-              `^${allowedUrl.pathname.replace(/\/+$/, "")}(/+|$)`,
-            ).test(pathname)
-          );
-        })
-  ) {
-    return true;
-  }
-
-  throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+  parseValidatedLibraryUrl(libraryUrl, validator);
+  return true;
 };
 
 export const parseLibraryTokensFromUrl = () => {
@@ -728,9 +804,17 @@ export const useHandleLibrary = (
 
           libraryUrl = toValidURL(libraryUrl);
 
-          validateLibraryUrl(libraryUrl, optsRef.current.validateLibraryUrl);
+          const safeLibraryUrl = parseValidatedLibraryUrl(
+            libraryUrl,
+            optsRef.current.validateLibraryUrl,
+          );
 
-          const request = await fetch(libraryUrl);
+          const request = await fetch(
+            safeLibraryUrl,
+            optsRef.current.validateLibraryUrl
+              ? undefined
+              : { credentials: "omit" },
+          );
           const blob = await request.blob();
           resolve(blob);
         } catch (error: any) {

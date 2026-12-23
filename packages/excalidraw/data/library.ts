@@ -494,6 +494,139 @@ export const distributeLibraryItemsOnSquareGrid = (
   return resElements;
 };
 
+// eslint-disable-next-line no-control-regex
+const UNSAFE_LIBRARY_URL_CHARS = /[\u0000-\u001f\u007f\\]/;
+
+const formatDisallowedLibraryUrlError = (libraryUrl: string) => {
+  if (UNSAFE_LIBRARY_URL_CHARS.test(libraryUrl)) {
+    return new Error("Invalid or disallowed library URL");
+  }
+  try {
+    const parsed = new URL(libraryUrl);
+    return new Error(
+      `Invalid or disallowed library URL: "${parsed.protocol}//${parsed.host}${parsed.pathname}"`,
+    );
+  } catch {
+    return new Error("Invalid or disallowed library URL");
+  }
+};
+
+const SAFE_PATH_SUBDELIM_SPLIT = /([;=:@+,&$])/;
+
+const validatePathSegments = (
+  pathname: string,
+  libraryUrl: string,
+): string[] => {
+  const safeSegments: string[] = [];
+  for (const segment of pathname.split("/")) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      throw formatDisallowedLibraryUrlError(libraryUrl);
+    }
+    if (decoded === ".." || decoded === "." || /[/\\]/.test(decoded)) {
+      throw formatDisallowedLibraryUrlError(libraryUrl);
+    }
+    const rebuilt = segment
+      .split(SAFE_PATH_SUBDELIM_SPLIT)
+      .map((part, idx) =>
+        idx % 2 === 1 ? part : encodeURIComponent(decodeURIComponent(part)),
+      )
+      .join("");
+    safeSegments.push(rebuilt);
+  }
+  return safeSegments;
+};
+
+const parseValidatedLibraryUrl = (
+  libraryUrl: string,
+  validator:
+    | ((libraryUrl: string) => boolean)
+    | string[] = ALLOWED_LIBRARY_URLS,
+): string => {
+  if (UNSAFE_LIBRARY_URL_CHARS.test(libraryUrl)) {
+    throw new Error("Invalid or disallowed library URL");
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(libraryUrl);
+  } catch {
+    throw formatDisallowedLibraryUrlError(libraryUrl);
+  }
+
+  if (
+    (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") ||
+    parsedUrl.username ||
+    parsedUrl.password
+  ) {
+    throw formatDisallowedLibraryUrlError(libraryUrl);
+  }
+
+  const safeSegments = validatePathSegments(parsedUrl.pathname, libraryUrl);
+
+  const safeProtocol = parsedUrl.protocol === "https:" ? "https:" : "http:";
+  let safeHostname: string;
+  if (parsedUrl.hostname.startsWith("[") && parsedUrl.hostname.endsWith("]")) {
+    const inner = parsedUrl.hostname.slice(1, -1);
+    if (!/^[0-9a-fA-F:.]+$/.test(inner)) {
+      throw formatDisallowedLibraryUrlError(libraryUrl);
+    }
+    const safeParts: string[] = [];
+    for (const part of inner.split(":")) {
+      safeParts.push(encodeURIComponent(part));
+    }
+    safeHostname = `[${safeParts.join(":")}]`;
+  } else {
+    safeHostname = encodeURIComponent(parsedUrl.hostname);
+    if (safeHostname !== parsedUrl.hostname) {
+      throw formatDisallowedLibraryUrlError(libraryUrl);
+    }
+  }
+  const safePort = parsedUrl.port
+    ? `:${encodeURIComponent(parsedUrl.port)}`
+    : "";
+  const safePathname = safeSegments.join("/");
+
+  let safeUrl = `${safeProtocol}//${safeHostname}${safePort}${safePathname}`;
+  if (parsedUrl.search) {
+    safeUrl = `${safeUrl}?${parsedUrl.search.slice(1)}`;
+  }
+
+  const isValid =
+    typeof validator === "function"
+      ? validator(safeUrl)
+      : safeProtocol === "https:" &&
+        validator.some((allowedUrlDef) => {
+          const allowedUrl = new URL(
+            `https://${allowedUrlDef.replace(/^https?:\/\//, "")}`,
+          );
+
+          if (parsedUrl.port !== allowedUrl.port) {
+            return false;
+          }
+
+          const isAllowedHostname =
+            parsedUrl.hostname === allowedUrl.hostname ||
+            parsedUrl.hostname.endsWith(`.${allowedUrl.hostname}`);
+
+          const allowedPathname = allowedUrl.pathname.replace(/\/+$/, "");
+          const isAllowedPathname =
+            allowedPathname === "" ||
+            safePathname === allowedPathname ||
+            safePathname.startsWith(`${allowedPathname}/`);
+
+          return isAllowedHostname && isAllowedPathname;
+        });
+
+  if (!isValid) {
+    throw formatDisallowedLibraryUrlError(libraryUrl);
+  }
+
+  return safeUrl;
+};
+
 export const validateLibraryUrl = (
   libraryUrl: string,
   /**
@@ -503,28 +636,8 @@ export const validateLibraryUrl = (
     | ((libraryUrl: string) => boolean)
     | string[] = ALLOWED_LIBRARY_URLS,
 ): true => {
-  if (
-    typeof validator === "function"
-      ? validator(libraryUrl)
-      : validator.some((allowedUrlDef) => {
-          const allowedUrl = new URL(
-            `https://${allowedUrlDef.replace(/^https?:\/\//, "")}`,
-          );
-
-          const { hostname, pathname } = new URL(libraryUrl);
-
-          return (
-            new RegExp(`(^|\\.)${allowedUrl.hostname}$`).test(hostname) &&
-            new RegExp(
-              `^${allowedUrl.pathname.replace(/\/+$/, "")}(/+|$)`,
-            ).test(pathname)
-          );
-        })
-  ) {
-    return true;
-  }
-
-  throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+  parseValidatedLibraryUrl(libraryUrl, validator);
+  return true;
 };
 
 export const parseLibraryTokensFromUrl = () => {
@@ -726,11 +839,24 @@ export const useHandleLibrary = (
         try {
           libraryUrl = decodeURIComponent(libraryUrl);
 
+          if (UNSAFE_LIBRARY_URL_CHARS.test(libraryUrl)) {
+            throw new Error("Invalid or disallowed library URL");
+          }
+
           libraryUrl = toValidURL(libraryUrl);
 
-          validateLibraryUrl(libraryUrl, optsRef.current.validateLibraryUrl);
+          const safeLibraryUrl = parseValidatedLibraryUrl(
+            libraryUrl,
+            optsRef.current.validateLibraryUrl,
+          );
 
-          const request = await fetch(libraryUrl);
+          const request = await fetch(safeLibraryUrl, {
+            credentials: "omit",
+            redirect: "error",
+          });
+          if (!request.ok) {
+            throw new Error(`Failed to fetch library: HTTP ${request.status}`);
+          }
           const blob = await request.blob();
           resolve(blob);
         } catch (error: any) {

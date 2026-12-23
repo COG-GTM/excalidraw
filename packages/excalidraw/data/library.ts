@@ -570,9 +570,22 @@ const parseValidatedLibraryUrl = (
   }
 
   const safeProtocol = parsedUrl.protocol === "https:" ? "https:" : "http:";
-  const safeHostname = encodeURIComponent(parsedUrl.hostname);
-  if (safeHostname !== parsedUrl.hostname) {
-    throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+  let safeHostname: string;
+  if (parsedUrl.hostname.startsWith("[") && parsedUrl.hostname.endsWith("]")) {
+    const inner = parsedUrl.hostname.slice(1, -1);
+    if (!/^[0-9a-fA-F:.]+$/.test(inner)) {
+      throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+    }
+    const safeParts: string[] = [];
+    for (const part of inner.split(":")) {
+      safeParts.push(encodeURIComponent(part));
+    }
+    safeHostname = `[${safeParts.join(":")}]`;
+  } else {
+    safeHostname = encodeURIComponent(parsedUrl.hostname);
+    if (safeHostname !== parsedUrl.hostname) {
+      throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+    }
   }
   const safePort = parsedUrl.port
     ? `:${encodeURIComponent(parsedUrl.port)}`

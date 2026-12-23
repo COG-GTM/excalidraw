@@ -494,6 +494,28 @@ export const distributeLibraryItemsOnSquareGrid = (
   return resElements;
 };
 
+const formatDisallowedLibraryUrlError = (libraryUrl: string) => {
+  try {
+    const parsed = new URL(libraryUrl);
+    return new Error(
+      `Invalid or disallowed library URL: "${parsed.protocol}//${parsed.host}${parsed.pathname}"`,
+    );
+  } catch {
+    return new Error("Invalid or disallowed library URL");
+  }
+};
+
+const SAFE_PATH_SUBDELIMS: Record<string, string> = {
+  "%3B": ";",
+  "%3D": "=",
+  "%3A": ":",
+  "%40": "@",
+  "%2B": "+",
+  "%2C": ",",
+  "%24": "$",
+  "%26": "&",
+};
+
 const validatePathSegments = (
   pathname: string,
   libraryUrl: string,
@@ -504,12 +526,17 @@ const validatePathSegments = (
     try {
       decoded = decodeURIComponent(segment);
     } catch {
-      throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+      throw formatDisallowedLibraryUrlError(libraryUrl);
     }
     if (decoded === ".." || decoded === "." || /[/\\]/.test(decoded)) {
-      throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+      throw formatDisallowedLibraryUrlError(libraryUrl);
     }
-    safeSegments.push(encodeURIComponent(decoded).replace(/%3B/gi, ";"));
+    safeSegments.push(
+      encodeURIComponent(decoded).replace(
+        /%(3B|3D|3A|40|2B|2C|24|26)/gi,
+        (match) => SAFE_PATH_SUBDELIMS[match.toUpperCase()] ?? match,
+      ),
+    );
   }
   return safeSegments;
 };
@@ -522,18 +549,18 @@ const parseValidatedLibraryUrl = (
 ): string => {
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f\\]/.test(libraryUrl)) {
-    throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+    throw formatDisallowedLibraryUrlError(libraryUrl);
   }
 
   let parsedUrl: URL;
   try {
     parsedUrl = new URL(libraryUrl);
   } catch {
-    throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+    throw formatDisallowedLibraryUrlError(libraryUrl);
   }
 
   if (parsedUrl.username || parsedUrl.password) {
-    throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+    throw formatDisallowedLibraryUrlError(libraryUrl);
   }
 
   const safeSegments = validatePathSegments(parsedUrl.pathname, libraryUrl);
@@ -566,7 +593,7 @@ const parseValidatedLibraryUrl = (
         });
 
   if (!isValid) {
-    throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+    throw formatDisallowedLibraryUrlError(libraryUrl);
   }
 
   const safeProtocol = parsedUrl.protocol === "https:" ? "https:" : "http:";
@@ -574,7 +601,7 @@ const parseValidatedLibraryUrl = (
   if (parsedUrl.hostname.startsWith("[") && parsedUrl.hostname.endsWith("]")) {
     const inner = parsedUrl.hostname.slice(1, -1);
     if (!/^[0-9a-fA-F:.]+$/.test(inner)) {
-      throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+      throw formatDisallowedLibraryUrlError(libraryUrl);
     }
     const safeParts: string[] = [];
     for (const part of inner.split(":")) {
@@ -584,7 +611,7 @@ const parseValidatedLibraryUrl = (
   } else {
     safeHostname = encodeURIComponent(parsedUrl.hostname);
     if (safeHostname !== parsedUrl.hostname) {
-      throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+      throw formatDisallowedLibraryUrlError(libraryUrl);
     }
   }
   const safePort = parsedUrl.port

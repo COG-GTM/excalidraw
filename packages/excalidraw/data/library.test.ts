@@ -158,7 +158,29 @@ describe("validateLibraryUrl", () => {
       ),
     ).toThrow();
 
-    // custom validator still rejects non-http(s) protocols
+    // ASCII control characters and backslashes must be rejected before URL parsing
+    expect(() =>
+      validateLibraryUrl(
+        "https://raw.githubusercontent.com/excalidraw/excalidraw-libraries/.\t./evil/lib.excalidrawlib",
+      ),
+    ).toThrow();
+    expect(() =>
+      validateLibraryUrl("https://excalidraw.com/lib\\..\\evil.excalidrawlib", [
+        "excalidraw.com",
+      ]),
+    ).toThrow();
+
+    // error messages must redact embedded credentials and query tokens
+    expect(() =>
+      validateLibraryUrl(
+        "https://user:supersecret@excalidraw.com/lib.excalidrawlib?token=secret123",
+        ["excalidraw.com"],
+      ),
+    ).toThrow(
+      /^Invalid or disallowed library URL: "https:\/\/excalidraw\.com\/lib\.excalidrawlib"$/,
+    );
+
+    // custom validator still rejects non-http(s) protocols, and allows IPv6 literals
     expect(() =>
       // eslint-disable-next-line no-script-url
       validateLibraryUrl("javascript:alert(1)", () => true),
@@ -168,6 +190,9 @@ describe("validateLibraryUrl", () => {
         "https://custom.example.com/lib.excalidrawlib",
         () => true,
       ),
+    ).toBe(true);
+    expect(
+      validateLibraryUrl("http://[::1]:8080/lib.excalidrawlib", () => true),
     ).toBe(true);
   });
 });
@@ -236,9 +261,11 @@ describe("useHandleLibrary URL import", () => {
     unmountQuery();
   });
 
-  it("fetches valid allowlisted library URLs with sanitized URL and omitted credentials", async () => {
+  it("fetches valid allowlisted library URLs with sanitized URL, omitted credentials, and redirect error", async () => {
     const blob = new Blob(["{}"], { type: "application/json" });
     const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
       blob: vi.fn().mockResolvedValue(blob),
     });
     global.fetch = fetchMock as unknown as typeof fetch;
@@ -254,7 +281,7 @@ describe("useHandleLibrary URL import", () => {
     } as unknown as ExcalidrawImperativeAPI;
 
     const validUrl =
-      "https://libraries.excalidraw.com/libraries/foo/bar.excalidrawlib";
+      "https://libraries.excalidraw.com/libraries/foo;v=1/bar.excalidrawlib?download";
     window.history.replaceState(
       {},
       "",
@@ -264,9 +291,52 @@ describe("useHandleLibrary URL import", () => {
     const { unmount } = renderHook(() => useHandleLibrary({ excalidrawAPI }));
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(validUrl, { credentials: "omit" });
+      expect(fetchMock).toHaveBeenCalledWith(validUrl, {
+        credentials: "omit",
+        redirect: "error",
+      });
     });
     expect(updateScene).not.toHaveBeenCalled();
+    unmount();
+  });
+
+  it("rejects non-ok HTTP responses when fetching a library URL", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 404,
+      blob: vi.fn(),
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const errors: Error[] = [];
+    const updateLibrary = vi.fn(async ({ libraryItems }) => {
+      try {
+        await libraryItems;
+      } catch (error) {
+        errors.push(error as Error);
+      }
+    });
+    const updateScene = vi.fn();
+    const excalidrawAPI = {
+      id: "test-id",
+      updateLibrary,
+      updateScene,
+    } as unknown as ExcalidrawImperativeAPI;
+
+    const validUrl =
+      "https://libraries.excalidraw.com/libraries/missing.excalidrawlib";
+    window.history.replaceState(
+      {},
+      "",
+      `/#addLibrary=${encodeURIComponent(validUrl)}&token=test-id`,
+    );
+
+    const { unmount } = renderHook(() => useHandleLibrary({ excalidrawAPI }));
+
+    await waitFor(() => {
+      expect(errors).toHaveLength(1);
+    });
+    expect(errors[0].message).toContain("Failed to fetch library: HTTP 404");
     unmount();
   });
 });

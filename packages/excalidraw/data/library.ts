@@ -765,10 +765,18 @@ export const useHandleLibrary = (
 
           const safeProtocol =
             parsedUrl.protocol === "http:" ? "http:" : "https:";
-          const safeHostname = parsedUrl.hostname
-            .split(".")
-            .map((label) => encodeURIComponent(label))
-            .join(".");
+          const safeHostname =
+            parsedUrl.hostname.startsWith("[") &&
+            parsedUrl.hostname.endsWith("]")
+              ? `[${parsedUrl.hostname
+                  .slice(1, -1)
+                  .split(":")
+                  .map((group) => encodeURIComponent(group))
+                  .join(":")}]`
+              : parsedUrl.hostname
+                  .split(".")
+                  .map((label) => encodeURIComponent(label))
+                  .join(".");
           const safePort =
             parsedUrl.port && /^\d+$/.test(parsedUrl.port)
               ? `:${Number(parsedUrl.port)}`

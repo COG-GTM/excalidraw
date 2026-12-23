@@ -494,7 +494,13 @@ export const distributeLibraryItemsOnSquareGrid = (
   return resElements;
 };
 
+// eslint-disable-next-line no-control-regex
+const UNSAFE_LIBRARY_URL_CHARS = /[\u0000-\u001f\u007f\\]/;
+
 const formatDisallowedLibraryUrlError = (libraryUrl: string) => {
+  if (UNSAFE_LIBRARY_URL_CHARS.test(libraryUrl)) {
+    return new Error("Invalid or disallowed library URL");
+  }
   try {
     const parsed = new URL(libraryUrl);
     return new Error(
@@ -547,9 +553,8 @@ const parseValidatedLibraryUrl = (
     | ((libraryUrl: string) => boolean)
     | string[] = ALLOWED_LIBRARY_URLS,
 ): string => {
-  // eslint-disable-next-line no-control-regex
-  if (/[\u0000-\u001f\u007f\\]/.test(libraryUrl)) {
-    throw formatDisallowedLibraryUrlError(libraryUrl);
+  if (UNSAFE_LIBRARY_URL_CHARS.test(libraryUrl)) {
+    throw new Error("Invalid or disallowed library URL");
   }
 
   let parsedUrl: URL;
@@ -838,6 +843,10 @@ export const useHandleLibrary = (
       const libraryPromise = new Promise<Blob>(async (resolve, reject) => {
         try {
           libraryUrl = decodeURIComponent(libraryUrl);
+
+          if (UNSAFE_LIBRARY_URL_CHARS.test(libraryUrl)) {
+            throw new Error("Invalid or disallowed library URL");
+          }
 
           libraryUrl = toValidURL(libraryUrl);
 

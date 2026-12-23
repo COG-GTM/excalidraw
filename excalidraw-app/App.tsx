@@ -308,7 +308,10 @@ const initializeScene = async (opts: {
     const url = externalUrlMatch[1];
     try {
       const safeUrl = resolveExternalSceneUrl(url);
-      const request = await fetch(safeUrl, { credentials: "omit" });
+      const request = await fetch(safeUrl, {
+        credentials: "omit",
+        redirect: "error",
+      });
       if (!request.ok) {
         throw new Error(`Failed to fetch external scene: ${request.status}`);
       }

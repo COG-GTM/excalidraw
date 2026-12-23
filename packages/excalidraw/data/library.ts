@@ -511,16 +511,7 @@ const formatDisallowedLibraryUrlError = (libraryUrl: string) => {
   }
 };
 
-const SAFE_PATH_SUBDELIMS: Record<string, string> = {
-  "%3B": ";",
-  "%3D": "=",
-  "%3A": ":",
-  "%40": "@",
-  "%2B": "+",
-  "%2C": ",",
-  "%24": "$",
-  "%26": "&",
-};
+const SAFE_PATH_SUBDELIM_SPLIT = /([;=:@+,&$])/;
 
 const validatePathSegments = (
   pathname: string,
@@ -537,12 +528,13 @@ const validatePathSegments = (
     if (decoded === ".." || decoded === "." || /[/\\]/.test(decoded)) {
       throw formatDisallowedLibraryUrlError(libraryUrl);
     }
-    safeSegments.push(
-      encodeURIComponent(decoded).replace(
-        /%(3B|3D|3A|40|2B|2C|24|26)/gi,
-        (match) => SAFE_PATH_SUBDELIMS[match.toUpperCase()] ?? match,
-      ),
-    );
+    const rebuilt = segment
+      .split(SAFE_PATH_SUBDELIM_SPLIT)
+      .map((part, idx) =>
+        idx % 2 === 1 ? part : encodeURIComponent(decodeURIComponent(part)),
+      )
+      .join("");
+    safeSegments.push(rebuilt);
   }
   return safeSegments;
 };
@@ -564,42 +556,15 @@ const parseValidatedLibraryUrl = (
     throw formatDisallowedLibraryUrlError(libraryUrl);
   }
 
-  if (parsedUrl.username || parsedUrl.password) {
+  if (
+    (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") ||
+    parsedUrl.username ||
+    parsedUrl.password
+  ) {
     throw formatDisallowedLibraryUrlError(libraryUrl);
   }
 
   const safeSegments = validatePathSegments(parsedUrl.pathname, libraryUrl);
-
-  const isValid =
-    typeof validator === "function"
-      ? (parsedUrl.protocol === "https:" || parsedUrl.protocol === "http:") &&
-        validator(libraryUrl)
-      : parsedUrl.protocol === "https:" &&
-        validator.some((allowedUrlDef) => {
-          const allowedUrl = new URL(
-            `https://${allowedUrlDef.replace(/^https?:\/\//, "")}`,
-          );
-
-          if (parsedUrl.port !== allowedUrl.port) {
-            return false;
-          }
-
-          const isAllowedHostname =
-            parsedUrl.hostname === allowedUrl.hostname ||
-            parsedUrl.hostname.endsWith(`.${allowedUrl.hostname}`);
-
-          const allowedPathname = allowedUrl.pathname.replace(/\/+$/, "");
-          const isAllowedPathname =
-            allowedPathname === "" ||
-            parsedUrl.pathname === allowedPathname ||
-            parsedUrl.pathname.startsWith(`${allowedPathname}/`);
-
-          return isAllowedHostname && isAllowedPathname;
-        });
-
-  if (!isValid) {
-    throw formatDisallowedLibraryUrlError(libraryUrl);
-  }
 
   const safeProtocol = parsedUrl.protocol === "https:" ? "https:" : "http:";
   let safeHostname: string;
@@ -627,6 +592,36 @@ const parseValidatedLibraryUrl = (
   let safeUrl = `${safeProtocol}//${safeHostname}${safePort}${safePathname}`;
   if (parsedUrl.search) {
     safeUrl = `${safeUrl}?${parsedUrl.search.slice(1)}`;
+  }
+
+  const isValid =
+    typeof validator === "function"
+      ? validator(safeUrl)
+      : safeProtocol === "https:" &&
+        validator.some((allowedUrlDef) => {
+          const allowedUrl = new URL(
+            `https://${allowedUrlDef.replace(/^https?:\/\//, "")}`,
+          );
+
+          if (parsedUrl.port !== allowedUrl.port) {
+            return false;
+          }
+
+          const isAllowedHostname =
+            parsedUrl.hostname === allowedUrl.hostname ||
+            parsedUrl.hostname.endsWith(`.${allowedUrl.hostname}`);
+
+          const allowedPathname = allowedUrl.pathname.replace(/\/+$/, "");
+          const isAllowedPathname =
+            allowedPathname === "" ||
+            safePathname === allowedPathname ||
+            safePathname.startsWith(`${allowedPathname}/`);
+
+          return isAllowedHostname && isAllowedPathname;
+        });
+
+  if (!isValid) {
+    throw formatDisallowedLibraryUrlError(libraryUrl);
   }
 
   return safeUrl;

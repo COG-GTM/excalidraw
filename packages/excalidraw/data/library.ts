@@ -785,15 +785,10 @@ export const useHandleLibrary = (
               return encodeURIComponent(decoded);
             })
             .join("/");
-          const safeSearch = Array.from(parsedUrl.searchParams.entries())
-            .map(
-              ([key, value]) =>
-                `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
-            )
-            .join("&");
-          const safeLibraryUrl = `${safeProtocol}//${safeHostname}${safePort}${safePathname}${
-            safeSearch ? `?${safeSearch}` : ""
-          }`;
+          const safeSearch = parsedUrl.search
+            ? `?${parsedUrl.search.slice(1)}`
+            : "";
+          const safeLibraryUrl = `${safeProtocol}//${safeHostname}${safePort}${safePathname}${safeSearch}`;
 
           const request = await fetch(safeLibraryUrl);
           const blob = await request.blob();

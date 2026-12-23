@@ -325,7 +325,9 @@ const initializeScene = async (opts: {
     } catch (error: any) {
       return {
         scene: {
+          ...scene,
           appState: {
+            ...scene.appState,
             errorMessage: t("alerts.invalidSceneUrl"),
           },
         },

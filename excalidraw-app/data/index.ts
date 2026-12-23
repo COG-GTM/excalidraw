@@ -376,13 +376,22 @@ export const resolveExternalSceneUrl = (rawUrl: string): string => {
         .map((pair) => {
           const eqIndex = pair.indexOf("=");
           if (eqIndex === -1) {
-            return encodeURIComponent(decodeURIComponent(pair));
+            return pair
+              .split("+")
+              .map((part) => encodeURIComponent(decodeURIComponent(part)))
+              .join("+");
           }
-          const key = pair.slice(0, eqIndex);
-          const value = pair.slice(eqIndex + 1);
-          return `${encodeURIComponent(
-            decodeURIComponent(key),
-          )}=${encodeURIComponent(decodeURIComponent(value))}`;
+          const key = pair
+            .slice(0, eqIndex)
+            .split("+")
+            .map((part) => encodeURIComponent(decodeURIComponent(part)))
+            .join("+");
+          const value = pair
+            .slice(eqIndex + 1)
+            .split("+")
+            .map((part) => encodeURIComponent(decodeURIComponent(part)))
+            .join("+");
+          return `${key}=${value}`;
         })
         .join("&")}`
     : "";

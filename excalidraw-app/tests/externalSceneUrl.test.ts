@@ -39,9 +39,13 @@ describe("resolveExternalSceneUrl", () => {
 
     expect(
       resolveExternalSceneUrl(
-        encodeURIComponent("https://excalidraw.com/scenes//demo/?download&v=1"),
+        encodeURIComponent(
+          "https://excalidraw.com/scenes//demo/?download&q=hello+world&literal=a%2Bb",
+        ),
       ),
-    ).toBe("https://excalidraw.com/scenes//demo/?download&v=1");
+    ).toBe(
+      "https://excalidraw.com/scenes//demo/?download&q=hello+world&literal=a%2Bb",
+    );
 
     expect(ALLOWED_EXTERNAL_SCENE_ORIGINS.length).toBeGreaterThan(0);
   });

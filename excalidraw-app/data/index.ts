@@ -350,10 +350,12 @@ export const resolveExternalSceneUrl = (rawUrl: string): string => {
     throw new Error("Path traversal is not allowed in external scene URL");
   }
 
-  const safeSegments = parsedUrl.pathname
+  const safePath = parsedUrl.pathname
     .split("/")
-    .filter((segment) => segment.length > 0)
     .map((segment) => {
+      if (segment === "") {
+        return "";
+      }
       const decodedSegment = decodeURIComponent(segment);
       if (
         decodedSegment === "." ||
@@ -364,14 +366,25 @@ export const resolveExternalSceneUrl = (rawUrl: string): string => {
         throw new Error("Path traversal is not allowed in external scene URL");
       }
       return encodeURIComponent(decodedSegment);
-    });
+    })
+    .join("/");
 
-  const safePath = safeSegments.length ? `/${safeSegments.join("/")}` : "";
-  const safeQueryEntries = Array.from(parsedUrl.searchParams.entries()).map(
-    ([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
-  );
-  const safeQuery = safeQueryEntries.length
-    ? `?${safeQueryEntries.join("&")}`
+  const safeQuery = parsedUrl.search
+    ? `?${parsedUrl.search
+        .slice(1)
+        .split("&")
+        .map((pair) => {
+          const eqIndex = pair.indexOf("=");
+          if (eqIndex === -1) {
+            return encodeURIComponent(decodeURIComponent(pair));
+          }
+          const key = pair.slice(0, eqIndex);
+          const value = pair.slice(eqIndex + 1);
+          return `${encodeURIComponent(
+            decodeURIComponent(key),
+          )}=${encodeURIComponent(decodeURIComponent(value))}`;
+        })
+        .join("&")}`
     : "";
 
   return `${allowedOrigin}${safePath}${safeQuery}`;

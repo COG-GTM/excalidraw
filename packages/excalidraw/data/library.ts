@@ -520,6 +520,11 @@ const parseValidatedLibraryUrl = (
     | ((libraryUrl: string) => boolean)
     | string[] = ALLOWED_LIBRARY_URLS,
 ): string => {
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f\\]/.test(libraryUrl)) {
+    throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
+  }
+
   let parsedUrl: URL;
   try {
     parsedUrl = new URL(libraryUrl);
@@ -809,12 +814,13 @@ export const useHandleLibrary = (
             optsRef.current.validateLibraryUrl,
           );
 
-          const request = await fetch(
-            safeLibraryUrl,
-            optsRef.current.validateLibraryUrl
-              ? undefined
-              : { credentials: "omit" },
-          );
+          const request = await fetch(safeLibraryUrl, {
+            credentials: "omit",
+            redirect: "error",
+          });
+          if (!request.ok) {
+            throw new Error(`Failed to fetch library: HTTP ${request.status}`);
+          }
           const blob = await request.blob();
           resolve(blob);
         } catch (error: any) {

@@ -511,14 +511,37 @@ export const validateLibraryUrl = (
             `https://${allowedUrlDef.replace(/^https?:\/\//, "")}`,
           );
 
-          const { hostname, pathname } = new URL(libraryUrl);
+          const parsedUrl = new URL(libraryUrl);
+          if (
+            parsedUrl.protocol !== "https:" ||
+            parsedUrl.username ||
+            parsedUrl.password ||
+            parsedUrl.port !== allowedUrl.port
+          ) {
+            return false;
+          }
 
-          return (
-            new RegExp(`(^|\\.)${allowedUrl.hostname}$`).test(hostname) &&
-            new RegExp(
-              `^${allowedUrl.pathname.replace(/\/+$/, "")}(/+|$)`,
-            ).test(pathname)
-          );
+          const { hostname, pathname } = parsedUrl;
+          const isValidHostname =
+            hostname === allowedUrl.hostname ||
+            hostname.endsWith(`.${allowedUrl.hostname}`);
+
+          const allowedPathname = allowedUrl.pathname.replace(/\/+$/, "");
+          const isValidPathname =
+            allowedPathname === "" ||
+            pathname === allowedPathname ||
+            pathname.startsWith(`${allowedPathname}/`);
+
+          const hasTraversalSegment = pathname.split("/").some((segment) => {
+            try {
+              const decoded = decodeURIComponent(segment);
+              return decoded === "." || decoded === "..";
+            } catch {
+              return true;
+            }
+          });
+
+          return isValidHostname && isValidPathname && !hasTraversalSegment;
         })
   ) {
     return true;
@@ -730,7 +753,52 @@ export const useHandleLibrary = (
 
           validateLibraryUrl(libraryUrl, optsRef.current.validateLibraryUrl);
 
-          const request = await fetch(libraryUrl);
+          const parsedUrl = new URL(libraryUrl);
+          if (
+            parsedUrl.protocol !== "https:" &&
+            parsedUrl.protocol !== "http:"
+          ) {
+            throw new Error(
+              `Invalid or disallowed library URL: "${libraryUrl}"`,
+            );
+          }
+
+          const safeProtocol =
+            parsedUrl.protocol === "http:" ? "http:" : "https:";
+          const safeHostname =
+            parsedUrl.hostname.startsWith("[") &&
+            parsedUrl.hostname.endsWith("]")
+              ? `[${parsedUrl.hostname
+                  .slice(1, -1)
+                  .split(":")
+                  .map((group) => encodeURIComponent(group))
+                  .join(":")}]`
+              : parsedUrl.hostname
+                  .split(".")
+                  .map((label) => encodeURIComponent(label))
+                  .join(".");
+          const safePort =
+            parsedUrl.port && /^\d+$/.test(parsedUrl.port)
+              ? `:${Number(parsedUrl.port)}`
+              : "";
+          const safePathname = parsedUrl.pathname
+            .split("/")
+            .map((segment) => {
+              const decoded = decodeURIComponent(segment);
+              if (decoded === "." || decoded === "..") {
+                throw new Error(
+                  `Invalid or disallowed library URL: "${libraryUrl}"`,
+                );
+              }
+              return encodeURIComponent(decoded);
+            })
+            .join("/");
+          const safeSearch = parsedUrl.search
+            ? `?${parsedUrl.search.slice(1)}`
+            : "";
+          const safeLibraryUrl = `${safeProtocol}//${safeHostname}${safePort}${safePathname}${safeSearch}`;
+
+          const request = await fetch(safeLibraryUrl);
           const blob = await request.blob();
           resolve(blob);
         } catch (error: any) {

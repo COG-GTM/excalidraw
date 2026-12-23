@@ -509,7 +509,7 @@ const validatePathSegments = (
     if (decoded === ".." || decoded === "." || /[/\\]/.test(decoded)) {
       throw new Error(`Invalid or disallowed library URL: "${libraryUrl}"`);
     }
-    safeSegments.push(encodeURIComponent(decoded));
+    safeSegments.push(encodeURIComponent(decoded).replace(/%3B/gi, ";"));
   }
   return safeSegments;
 };
@@ -581,15 +581,7 @@ const parseValidatedLibraryUrl = (
 
   let safeUrl = `${safeProtocol}//${safeHostname}${safePort}${safePathname}`;
   if (parsedUrl.search) {
-    const safeParams: string[] = [];
-    for (const [key, value] of parsedUrl.searchParams.entries()) {
-      safeParams.push(
-        `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
-      );
-    }
-    if (safeParams.length > 0) {
-      safeUrl = `${safeUrl}?${safeParams.join("&")}`;
-    }
+    safeUrl = `${safeUrl}?${parsedUrl.search.slice(1)}`;
   }
 
   return safeUrl;

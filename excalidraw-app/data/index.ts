@@ -305,3 +305,74 @@ export const exportToBackend = async (
     return { url: null, errorMessage: t("alerts.couldNotCreateShareableLink") };
   }
 };
+
+export const ALLOWED_EXTERNAL_SCENE_ORIGINS = [
+  "https://excalidraw.com",
+  "https://raw.githubusercontent.com",
+  "https://gist.githubusercontent.com",
+] as const;
+
+export const resolveExternalSceneUrl = (rawUrl: string): string => {
+  const decodedUrl = decodeURIComponent(rawUrl);
+  if (decodedUrl.includes("\\")) {
+    throw new Error("Invalid external scene URL");
+  }
+
+  const parsedUrl = new URL(decodedUrl);
+  if (parsedUrl.protocol !== "https:") {
+    throw new Error("Disallowed external scene URL protocol");
+  }
+  if (parsedUrl.username || parsedUrl.password) {
+    throw new Error("Credentials are not allowed in external scene URL");
+  }
+
+  const allowedOrigin = ALLOWED_EXTERNAL_SCENE_ORIGINS.find(
+    (origin) => origin === parsedUrl.origin,
+  );
+  if (!allowedOrigin) {
+    throw new Error("Disallowed external scene URL origin");
+  }
+
+  const rawPath = decodedUrl
+    .replace(/^https:\/\/[^/?#]*/i, "")
+    .split(/[?#]/, 1)[0];
+  if (
+    rawPath.split("/").some((segment) => {
+      const decodedSegment = decodeURIComponent(segment);
+      return (
+        decodedSegment === "." ||
+        decodedSegment === ".." ||
+        decodedSegment.includes("/") ||
+        decodedSegment.includes("\\")
+      );
+    })
+  ) {
+    throw new Error("Path traversal is not allowed in external scene URL");
+  }
+
+  const safeSegments = parsedUrl.pathname
+    .split("/")
+    .filter((segment) => segment.length > 0)
+    .map((segment) => {
+      const decodedSegment = decodeURIComponent(segment);
+      if (
+        decodedSegment === "." ||
+        decodedSegment === ".." ||
+        decodedSegment.includes("/") ||
+        decodedSegment.includes("\\")
+      ) {
+        throw new Error("Path traversal is not allowed in external scene URL");
+      }
+      return encodeURIComponent(decodedSegment);
+    });
+
+  const safePath = safeSegments.length ? `/${safeSegments.join("/")}` : "";
+  const safeQueryEntries = Array.from(parsedUrl.searchParams.entries()).map(
+    ([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
+  );
+  const safeQuery = safeQueryEntries.length
+    ? `?${safeQueryEntries.join("&")}`
+    : "";
+
+  return `${allowedOrigin}${safePath}${safeQuery}`;
+};

@@ -305,3 +305,96 @@ export const exportToBackend = async (
     return { url: null, errorMessage: t("alerts.couldNotCreateShareableLink") };
   }
 };
+
+export const ALLOWED_EXTERNAL_SCENE_ORIGINS = [
+  "https://excalidraw.com",
+  "https://raw.githubusercontent.com",
+  "https://gist.githubusercontent.com",
+] as const;
+
+export const resolveExternalSceneUrl = (rawUrl: string): string => {
+  const decodedUrl = decodeURIComponent(rawUrl);
+  if (decodedUrl.includes("\\")) {
+    throw new Error("Invalid external scene URL");
+  }
+
+  const parsedUrl = new URL(decodedUrl);
+  if (parsedUrl.protocol !== "https:") {
+    throw new Error("Disallowed external scene URL protocol");
+  }
+  if (parsedUrl.username || parsedUrl.password) {
+    throw new Error("Credentials are not allowed in external scene URL");
+  }
+
+  const allowedOrigin = ALLOWED_EXTERNAL_SCENE_ORIGINS.find(
+    (origin) => origin === parsedUrl.origin,
+  );
+  if (!allowedOrigin) {
+    throw new Error("Disallowed external scene URL origin");
+  }
+
+  const rawPath = decodedUrl
+    .replace(/^https:\/\/[^/?#]*/i, "")
+    .split(/[?#]/, 1)[0];
+  if (
+    rawPath.split("/").some((segment) => {
+      const decodedSegment = decodeURIComponent(segment);
+      return (
+        decodedSegment === "." ||
+        decodedSegment === ".." ||
+        decodedSegment.includes("/") ||
+        decodedSegment.includes("\\")
+      );
+    })
+  ) {
+    throw new Error("Path traversal is not allowed in external scene URL");
+  }
+
+  const safePath = parsedUrl.pathname
+    .split("/")
+    .map((segment) => {
+      if (segment === "") {
+        return "";
+      }
+      const decodedSegment = decodeURIComponent(segment);
+      if (
+        decodedSegment === "." ||
+        decodedSegment === ".." ||
+        decodedSegment.includes("/") ||
+        decodedSegment.includes("\\")
+      ) {
+        throw new Error("Path traversal is not allowed in external scene URL");
+      }
+      return encodeURIComponent(decodedSegment);
+    })
+    .join("/");
+
+  const safeQuery = parsedUrl.search
+    ? `?${parsedUrl.search
+        .slice(1)
+        .split("&")
+        .map((pair) => {
+          const eqIndex = pair.indexOf("=");
+          if (eqIndex === -1) {
+            return pair
+              .split("+")
+              .map((part) => encodeURIComponent(decodeURIComponent(part)))
+              .join("+");
+          }
+          const key = pair
+            .slice(0, eqIndex)
+            .split("+")
+            .map((part) => encodeURIComponent(decodeURIComponent(part)))
+            .join("+");
+          const value = pair
+            .slice(eqIndex + 1)
+            .split("+")
+            .map((part) => encodeURIComponent(decodeURIComponent(part)))
+            .join("+");
+          return `${key}=${value}`;
+        })
+        .join("&")}`
+    : "";
+
+  return `${allowedOrigin}${safePath}${safeQuery}`;
+};

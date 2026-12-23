@@ -113,6 +113,7 @@ import {
   getCollaborationLinkData,
   importFromBackend,
   isCollaborationLink,
+  resolveExternalSceneUrl,
 } from "./data";
 
 import { updateStaleImageStatuses } from "./data/FileManager";
@@ -306,7 +307,14 @@ const initializeScene = async (opts: {
 
     const url = externalUrlMatch[1];
     try {
-      const request = await fetch(window.decodeURIComponent(url));
+      const safeUrl = resolveExternalSceneUrl(url);
+      const request = await fetch(safeUrl, {
+        credentials: "omit",
+        redirect: "error",
+      });
+      if (!request.ok) {
+        throw new Error(`Failed to fetch external scene: ${request.status}`);
+      }
       const data = await loadFromBlob(await request.blob(), null, null);
       if (
         !scene.elements.length ||
@@ -317,7 +325,9 @@ const initializeScene = async (opts: {
     } catch (error: any) {
       return {
         scene: {
+          ...scene,
           appState: {
+            ...scene.appState,
             errorMessage: t("alerts.invalidSceneUrl"),
           },
         },

@@ -338,6 +338,15 @@ describe("actionExport", () => {
       expect(onExport).toHaveBeenCalledTimes(1);
       expect(toasts).toHaveLength(2);
       expect(toasts[0]).toMatchObject({ duration: Infinity });
+      const [label, progressBar] = (
+        toasts[0] as {
+          message: React.ReactElement<{
+            children: [string, React.ReactElement<{ progress: number }>];
+          }>;
+        }
+      ).message.props.children;
+      expect(label).toBe("Uploading");
+      expect(progressBar.props.progress).toBe(0.5);
       expect(toasts[1]).toEqual({ message: "Almost", duration: Infinity });
       expect(saveAsJSONMock).toHaveBeenCalledTimes(1);
       setAppState.mockRestore();

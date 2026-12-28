@@ -127,6 +127,21 @@ describe("actionClipboard", () => {
       });
     });
 
+    it("includes the bound label when copying a container", async () => {
+      const { container } = seedContainerInFrame();
+      API.setSelectedElements([container]);
+
+      await actionCopy.perform(
+        h.app.scene.getElementsIncludingDeleted(),
+        h.state,
+        null,
+        h.app,
+      );
+
+      const [copied] = copyToClipboardMock.mock.calls[0];
+      expect(copied.map((el) => el.id)).toEqual(["container", "label"]);
+    });
+
     it("surfaces clipboard errors as errorMessage", async () => {
       seedContainerInFrame();
       API.setSelectedElements([getById("other")]);

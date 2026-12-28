@@ -289,6 +289,10 @@ describe("actionExport", () => {
         null,
         h.app,
       );
+      let settled = false;
+      pending.then(() => {
+        settled = true;
+      });
 
       expect(onExport).toHaveBeenCalledWith(
         "json",
@@ -300,6 +304,7 @@ describe("actionExport", () => {
         message: t("progressDialog.defaultMessage"),
         duration: Infinity,
       });
+      expect(settled).toBe(false);
 
       resolveExport();
       const result = await pending;

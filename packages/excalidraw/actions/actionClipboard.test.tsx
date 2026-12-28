@@ -106,7 +106,7 @@ describe("actionClipboard", () => {
     it("copies selected elements with bound text and frame children", async () => {
       const { frame } = seedContainerInFrame();
       API.setSelectedElements([frame]);
-      const event = null;
+      const event = { type: "copy" } as unknown as ClipboardEvent;
 
       const result = await actionCopy.perform(
         h.app.scene.getElementsIncludingDeleted(),

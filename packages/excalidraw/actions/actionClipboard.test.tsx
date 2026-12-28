@@ -216,7 +216,7 @@ describe("actionClipboard", () => {
       consoleError.mockRestore();
     });
 
-    it("reports parse failures from pasteFromClipboard", async () => {
+    it("reports errors thrown synchronously by pasteFromClipboard", async () => {
       readSystemClipboardMock.mockResolvedValue({ "text/plain": "x" });
       vi.spyOn(h.app, "pasteFromClipboard").mockImplementation(() => {
         throw new Error("bad data");
@@ -330,6 +330,7 @@ describe("actionClipboard", () => {
       );
 
       expect(exportCanvasMock.mock.calls[0][1]).toHaveLength(4);
+      expect(exportCanvasMock.mock.calls[0][2].exportWithDarkMode).toBe(true);
       expect(result && result.appState?.toast?.message).toBe(
         t(toastKey, {
           exportSelection: t("toast.canvas"),
